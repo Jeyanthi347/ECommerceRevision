@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Backend/">
+    <Project Path="Backend/ECommerceRevision_API/ECommerceRevision_API.csproj" />
+    <Project Path="Backend/ECommerceRevision_Tests/ECommerceRevision_Tests.csproj" />
+  </Folder>
+</Solution>
