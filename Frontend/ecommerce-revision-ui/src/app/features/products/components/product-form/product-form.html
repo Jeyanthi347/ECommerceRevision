@@ -1,0 +1,275 @@
+
+<div class="card border-0 shadow-sm">
+
+  <!-- Form Header -->
+  <div class="card-header bg-white border-0 p-4">
+
+    <h5 class="fw-bold mb-1">
+      <i
+        class="bi me-2 text-primary"
+        [class.bi-plus-circle]="!product"
+        [class.bi-pencil-square]="product">
+      </i>
+
+      {{ product ? 'Edit Product' : 'Add New Product' }}
+    </h5>
+
+    <p class="text-secondary small mb-0">
+      {{
+        product
+          ? 'Update the product information below.'
+          : 'Enter the details to add a new product.'
+      }}
+    </p>
+
+  </div>
+
+  <div class="card-body p-4">
+
+    <!-- Error Message -->
+    @if (errorMessage) {
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+
+      <div class="row g-3">
+
+        <!-- Product Name -->
+        <div class="col-md-6">
+
+          <label class="form-label fw-semibold">
+            Product Name <span class="text-danger">*</span>
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="productName"
+            placeholder="Enter product name"
+            [class.is-invalid]="productName.invalid && productName.touched">
+
+          @if (productName.hasError('required') && productName.touched) {
+            <div class="invalid-feedback">
+              Product name is required.
+            </div>
+          }
+
+          @if (productName.hasError('minlength') && productName.touched) {
+            <div class="invalid-feedback">
+              Minimum 2 characters required.
+            </div>
+          }
+
+          @if (productName.hasError('maxlength') && productName.touched) {
+            <div class="invalid-feedback">
+              Maximum 150 characters allowed.
+            </div>
+          }
+
+        </div>
+
+        <!-- SKU -->
+        <div class="col-md-6">
+
+          <label class="form-label fw-semibold">
+            SKU <span class="text-danger">*</span>
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            formControlName="sku"
+            placeholder="Example: LAP001"
+            [class.is-invalid]="sku.invalid && sku.touched">
+
+          @if (sku.hasError('required') && sku.touched) {
+            <div class="invalid-feedback">
+              SKU is required.
+            </div>
+          }
+
+          @if (sku.hasError('maxlength') && sku.touched) {
+            <div class="invalid-feedback">
+              Maximum 50 characters allowed.
+            </div>
+          }
+
+        </div>
+
+        <!-- Price -->
+        <div class="col-md-6">
+
+          <label class="form-label fw-semibold">
+            Price (₹) <span class="text-danger">*</span>
+          </label>
+
+          <input
+            type="number"
+            class="form-control"
+            formControlName="price"
+            min="0.01"
+            step="0.01"
+            placeholder="Enter product price"
+            [class.is-invalid]="price.invalid && price.touched">
+
+          @if (price.invalid && price.touched) {
+            <div class="invalid-feedback">
+              Price must be greater than zero.
+            </div>
+          }
+
+        </div>
+
+        <!-- Stock -->
+        <div class="col-md-6">
+
+          <label class="form-label fw-semibold">
+            Stock Quantity <span class="text-danger">*</span>
+          </label>
+
+          <input
+            type="number"
+            class="form-control"
+            formControlName="stockQuantity"
+            min="0"
+            step="1"
+            placeholder="Enter available stock"
+            [class.is-invalid]="stockQuantity.invalid && stockQuantity.touched">
+
+          @if (stockQuantity.invalid && stockQuantity.touched) {
+            <div class="invalid-feedback">
+              Stock quantity cannot be negative.
+            </div>
+          }
+
+        </div>
+
+        <!-- Category -->
+        <div class="col-12">
+
+          <label class="form-label fw-semibold">
+            Category <span class="text-danger">*</span>
+          </label>
+
+          <select
+            class="form-select"
+            formControlName="categoryId"
+            [class.is-invalid]="categoryId.invalid && categoryId.touched">
+
+            <option [ngValue]="0">
+              Select a category
+            </option>
+
+            @for (category of categories; track category.categoryId) {
+              <option [ngValue]="category.categoryId">
+                {{ category.categoryName }}
+              </option>
+            }
+
+          </select>
+
+          @if (isLoadingCategories) {
+            <small class="text-secondary">
+              Loading categories...
+            </small>
+          }
+
+          @if (categoryId.invalid && categoryId.touched) {
+            <div class="invalid-feedback">
+              Please select a category.
+            </div>
+          }
+
+          @if (!isLoadingCategories && categories.length === 0) {
+            <small class="text-danger">
+              No categories available. Create a category first.
+            </small>
+          }
+
+        </div>
+
+        <!-- Description -->
+        <div class="col-12">
+
+          <label class="form-label fw-semibold">
+            Description
+          </label>
+
+          <textarea
+            class="form-control"
+            rows="4"
+            formControlName="description"
+            placeholder="Enter product description"
+            [class.is-invalid]="description.invalid && description.touched">
+          </textarea>
+
+          @if (description.hasError('maxlength') && description.touched) {
+            <div class="invalid-feedback">
+              Maximum 1000 characters allowed.
+            </div>
+          }
+
+          <small class="text-secondary">
+            Maximum 1000 characters.
+          </small>
+
+        </div>
+
+        <!-- Active Status -->
+        @if (product) {
+          <div class="col-12">
+
+            <div class="form-check form-switch">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                id="isActive"
+                formControlName="isActive">
+
+              <label class="form-check-label fw-semibold" for="isActive">
+                Active Product
+              </label>
+            </div>
+
+          </div>
+        }
+
+      </div>
+
+      <!-- Buttons -->
+      <div class="d-flex justify-content-end gap-2 mt-4">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary px-4"
+          (click)="onCancel()"
+          [disabled]="isSubmitting">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary px-4"
+          [disabled]="isSubmitting || isLoadingCategories || categories.length === 0">
+
+          @if (isSubmitting) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Saving...
+          } @else {
+            <i class="bi bi-check-lg me-2"></i>
+            {{ product ? 'Update Product' : 'Save Product' }}
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

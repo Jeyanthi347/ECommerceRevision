@@ -1,0 +1,92 @@
+
+/* Category Management Page */
+
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+/* Page background */
+.container-fluid {
+  background-color: #f5f7fb !important;
+}
+
+/* Page heading */
+h2 {
+  letter-spacing: -0.5px;
+}
+
+/* Summary card */
+.card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-body {
+  padding: 22px;
+}
+
+/* Summary icon */
+.bg-primary-subtle {
+  min-width: 55px;
+  text-align: center;
+}
+
+/* Search box */
+.input-group {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.input-group .form-control:focus {
+  box-shadow: none;
+  border-color: #ced4da;
+}
+
+/* Category table */
+.table thead th {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+
+/* Action buttons */
+.table .btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  transition: all 0.2s ease;
+}
+
+.table .btn:hover {
+  transform: translateY(-2px);
+}
+
+/* Empty state */
+.display-3 {
+  opacity: 0.6;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .container-fluid {
+    padding: 16px !important;
+  }
+
+  .card-body {
+    padding: 16px;
+  }
+
+  .table {
+    min-width: 650px;
+  }
+}

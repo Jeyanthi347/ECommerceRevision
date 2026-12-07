@@ -1,0 +1,74 @@
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-header {
+  border-bottom: 1px solid #eef0f3 !important;
+}
+
+.form-label {
+  color: #343a40;
+  font-size: 14px;
+}
+
+.form-control,
+.form-select {
+  border-radius: 8px;
+  padding: 11px 13px;
+  font-size: 14px;
+  border-color: #dee2e6;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+textarea.form-control {
+  resize: vertical;
+}
+
+.btn {
+  border-radius: 8px;
+  font-weight: 500;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.btn-primary {
+  background-color: #12345a;
+  border-color: #12345a;
+}
+
+.btn-primary:hover {
+  background-color: #0b2745;
+  border-color: #0b2745;
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.invalid-feedback {
+  font-size: 12px;
+}
+
+@media (max-width: 576px) {
+  .card-body {
+    padding: 18px !important;
+  }
+
+  .btn {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+  }
+}

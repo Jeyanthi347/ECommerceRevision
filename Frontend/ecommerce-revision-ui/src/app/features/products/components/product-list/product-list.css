@@ -1,0 +1,98 @@
+
+:host {
+  display: block;
+  min-height: 100%;
+}
+
+.container-fluid {
+  background-color: #f5f7fb !important;
+}
+
+h2 {
+  letter-spacing: -0.5px;
+}
+
+.card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card-body {
+  padding: 22px;
+}
+
+.bg-primary-subtle,
+.bg-success-subtle,
+.bg-danger-subtle {
+  min-width: 55px;
+  text-align: center;
+}
+
+.input-group {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.input-group .form-control:focus {
+  box-shadow: none;
+  border-color: #ced4da;
+}
+
+.form-select {
+  border-radius: 8px;
+  font-size: 14px;
+  padding: 10px 12px;
+}
+
+.table thead th {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody td {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 14px;
+}
+
+.table .badge {
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+
+.table .btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  transition: all 0.2s ease;
+}
+
+.table .btn:hover {
+  transform: translateY(-2px);
+}
+
+.display-3 {
+  opacity: 0.6;
+}
+
+@media (max-width: 768px) {
+
+  .container-fluid {
+    padding: 16px !important;
+  }
+
+  .card-body {
+    padding: 16px;
+  }
+
+  .table {
+    min-width: 950px;
+  }
+
+}

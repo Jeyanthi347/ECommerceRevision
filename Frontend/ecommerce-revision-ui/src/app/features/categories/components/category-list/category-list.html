@@ -1,0 +1,211 @@
+
+<div class="container-fluid px-4 py-4 bg-light min-vh-100">
+
+  <!-- Page Heading -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Category Management</h2>
+      <p class="text-secondary mb-0">
+        Organize and manage your store categories.
+      </p>
+    </div>
+
+    @if (!showCategoryForm) {
+      <button
+        class="btn btn-primary px-4 mt-3 mt-md-0"
+        (click)="openCategoryForm()">
+        <i class="bi bi-plus-lg me-2"></i>
+        Add Category
+      </button>
+    }
+  </div>
+
+  <!-- Add / Edit Category Form -->
+  @if (showCategoryForm) {
+    <div class="mb-4">
+      <app-category-form
+        [category]="selectedCategory"
+        (categorySaved)="onCategorySaved()"
+        (cancelled)="closeCategoryForm()">
+      </app-category-form>
+    </div>
+  }
+
+  <!-- Summary Card -->
+  <div class="row mb-4">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+
+          <div class="bg-primary-subtle text-primary rounded-3 p-3 me-3">
+            <i class="bi bi-grid fs-3"></i>
+          </div>
+
+          <div>
+            <p class="text-secondary mb-1">Total Categories</p>
+            <h3 class="fw-bold mb-0">
+              {{ categories.length }}
+            </h3>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Table Card -->
+  <div class="card border-0 shadow-sm">
+
+    <!-- Table Header -->
+    <div class="card-header bg-white border-0 p-4">
+      <div class="row align-items-center g-3">
+
+        <div class="col-md-6">
+          <h5 class="fw-bold mb-1">All Categories</h5>
+          <p class="text-secondary small mb-0">
+            Manage your product categories here.
+          </p>
+        </div>
+
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">
+              <i class="bi bi-search text-secondary"></i>
+            </span>
+
+            <input
+              type="text"
+              class="form-control bg-light border-start-0"
+              placeholder="Search categories...">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+
+        <p class="text-secondary mt-2">
+          Loading categories...
+        </p>
+      </div>
+    }
+
+    <!-- Error -->
+    @if (errorMessage) {
+      <div class="alert alert-danger m-4" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+    }
+
+    <!-- Category Data -->
+    @if (!isLoading && !errorMessage) {
+
+      @if (categories.length > 0) {
+
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-primary">
+              <tr>
+                <th class="ps-4 py-3">Category ID</th>
+                <th>Category Name</th>
+                <th>Description</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (category of categories; track category.categoryId) {
+
+                <tr>
+
+                  <!-- Category ID -->
+                  <td class="ps-4 fw-semibold">
+                    #{{ category.categoryId }}
+                  </td>
+
+                  <!-- Category Name -->
+                  <td>
+                    <div class="d-flex align-items-center">
+
+                      <div class="bg-primary-subtle text-primary rounded-2 p-2 me-3">
+                        <i class="bi bi-folder2-open fs-5"></i>
+                      </div>
+
+                      <span class="fw-semibold">
+                        {{ category.categoryName }}
+                      </span>
+
+                    </div>
+                  </td>
+
+                  <!-- Description -->
+                  <td class="text-secondary">
+                    {{ category.description || 'No description available' }}
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="text-center">
+
+                    <!-- Edit Button -->
+                    <button
+                      class="btn btn-sm btn-outline-primary me-2"
+                      title="Edit category"
+                      (click)="editCategory(category)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <!-- Delete Button -->
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      title="Delete category"
+                      (click)="deleteCategory(category)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              }
+            </tbody>
+
+          </table>
+        </div>
+
+      } @else {
+
+        <!-- Empty State -->
+        <div class="text-center py-5">
+          <i class="bi bi-folder-x display-3 text-secondary"></i>
+
+          <h5 class="mt-3 fw-bold">
+            No Categories Found
+          </h5>
+
+          <p class="text-secondary">
+            Start by adding your first category.
+          </p>
+        </div>
+
+      }
+
+    }
+
+    <!-- Table Footer -->
+    <div class="card-footer bg-white border-0 p-3">
+      <small class="text-secondary">
+        Showing {{ categories.length }} categories
+      </small>
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,130 @@
+
+/* =================================
+   Trendora Home Page
+================================= */
+
+:host {
+  display: block;
+}
+
+/* Navbar */
+.navbar {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.navbar-brand {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.nav-link {
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.nav-link:hover {
+  color: #cfe2ff !important;
+}
+
+/* Hero section */
+.hero-section {
+  min-height: 430px;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(
+    120deg,
+    #0d6efd,
+    #084298
+  );
+  color: #ffffff;
+}
+
+.hero-section h1 {
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero-section p {
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+.hero-section .btn {
+  padding: 12px 25px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+/* Section headings */
+section h2 {
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* Category cards */
+.category-card {
+  height: 100%;
+  border: 0;
+  border-radius: 12px;
+  transition: transform 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.12);
+}
+
+.category-card i {
+  font-size: 42px;
+  color: #0d6efd;
+}
+
+/* Why choose Trendora */
+.feature-icon {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 15px;
+  border-radius: 12px;
+  background-color: #e7f1ff;
+  color: #0d6efd;
+  font-size: 30px;
+}
+
+/* Footer */
+footer {
+  padding: 25px 0;
+  color: #ffffff;
+}
+
+footer a {
+  color: #ffffff;
+  transition: opacity 0.2s ease;
+}
+
+footer a:hover {
+  opacity: 0.75;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .hero-section {
+    min-height: 350px;
+    text-align: center;
+    padding: 50px 15px;
+  }
+
+  .hero-section p {
+    font-size: 16px;
+  }
+
+  .navbar-brand {
+    font-size: 21px;
+  }
+}

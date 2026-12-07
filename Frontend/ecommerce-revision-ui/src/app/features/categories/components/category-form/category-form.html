@@ -1,0 +1,121 @@
+
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-0 p-4">
+    <h5 class="fw-bold mb-1">
+      <i
+        class="bi me-2 text-primary"
+        [class.bi-folder-plus]="!category"
+        [class.bi-pencil-square]="category">
+      </i>
+
+      {{ category ? 'Edit Category' : 'Add New Category' }}
+    </h5>
+
+    <p class="text-secondary small mb-0">
+      {{ category
+        ? 'Update the category information below.'
+        : 'Enter the details to create a new product category.' }}
+    </p>
+  </div>
+
+  <div class="card-body p-4">
+
+    @if (errorMessage) {
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()">
+
+      <!-- Category Name -->
+      <div class="mb-3">
+        <label for="categoryName" class="form-label fw-semibold">
+          Category Name <span class="text-danger">*</span>
+        </label>
+
+        <input
+          type="text"
+          id="categoryName"
+          class="form-control"
+          formControlName="categoryName"
+          placeholder="Enter category name"
+          [class.is-invalid]="categoryName.invalid && categoryName.touched">
+
+        @if (categoryName.hasError('required') && categoryName.touched) {
+          <div class="invalid-feedback">
+            Category name is required.
+          </div>
+        }
+
+        @if (categoryName.hasError('minlength') && categoryName.touched) {
+          <div class="invalid-feedback">
+            Category name must contain at least 2 characters.
+          </div>
+        }
+
+        @if (categoryName.hasError('maxlength') && categoryName.touched) {
+          <div class="invalid-feedback">
+            Category name cannot exceed 100 characters.
+          </div>
+        }
+      </div>
+
+      <!-- Description -->
+      <div class="mb-4">
+        <label for="description" class="form-label fw-semibold">
+          Description
+        </label>
+
+        <textarea
+          id="description"
+          class="form-control"
+          rows="4"
+          formControlName="description"
+          placeholder="Enter category description"
+          [class.is-invalid]="description.invalid && description.touched">
+        </textarea>
+
+        @if (description.hasError('maxlength') && description.touched) {
+          <div class="invalid-feedback">
+            Description cannot exceed 500 characters.
+          </div>
+        }
+
+        <small class="text-secondary">
+          Maximum 500 characters.
+        </small>
+      </div>
+
+      <!-- Buttons -->
+      <div class="d-flex justify-content-end gap-2">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary px-4"
+          (click)="onCancel()"
+          [disabled]="isSubmitting">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary px-4"
+          [disabled]="isSubmitting">
+
+          @if (isSubmitting) {
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Saving...
+          } @else {
+            <i class="bi bi-check-lg me-2"></i>
+            {{ category ? 'Update Category' : 'Save Category' }}
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+</div>

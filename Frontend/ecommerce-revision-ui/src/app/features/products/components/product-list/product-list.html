@@ -1,0 +1,366 @@
+
+<div class="container-fluid px-4 py-4 bg-light min-vh-100">
+
+  <!-- Page Heading -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+
+    <div>
+      <h2 class="fw-bold text-dark mb-1">Product Management</h2>
+      <p class="text-secondary mb-0">
+        Manage your store products and inventory.
+      </p>
+    </div>
+
+    @if (!showProductForm) {
+      <button
+        class="btn btn-primary px-4 mt-3 mt-md-0"
+        (click)="openProductForm()">
+
+        <i class="bi bi-plus-lg me-2"></i>
+        Add Product
+
+      </button>
+    }
+
+  </div>
+
+  <!-- Add / Edit Form -->
+  @if (showProductForm) {
+    <div class="mb-4">
+
+      <app-product-form
+        [product]="selectedProduct"
+        (productSaved)="onProductSaved()"
+        (cancelled)="closeProductForm()">
+      </app-product-form>
+
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <div class="row g-3 mb-4">
+
+    <!-- Total Products -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+
+          <div class="bg-primary-subtle text-primary rounded-3 p-3 me-3">
+            <i class="bi bi-box-seam fs-3"></i>
+          </div>
+
+          <div>
+            <p class="text-secondary mb-1">Total Products</p>
+            <h3 class="fw-bold mb-0">
+              {{ products.length }}
+            </h3>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Products -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+
+          <div class="bg-success-subtle text-success rounded-3 p-3 me-3">
+            <i class="bi bi-check-circle fs-3"></i>
+          </div>
+
+          <div>
+            <p class="text-secondary mb-1">Active Products</p>
+            <h3 class="fw-bold mb-0">
+              {{ getActiveProductCount() }}
+            </h3>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Out of Stock -->
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+
+          <div class="bg-danger-subtle text-danger rounded-3 p-3 me-3">
+            <i class="bi bi-exclamation-circle fs-3"></i>
+          </div>
+
+          <div>
+            <p class="text-secondary mb-1">Out of Stock</p>
+            <h3 class="fw-bold mb-0">
+              {{ getOutOfStockCount() }}
+            </h3>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Product Table -->
+  <div class="card border-0 shadow-sm">
+
+    <!-- Table Header -->
+    <div class="card-header bg-white border-0 p-4">
+
+      <div class="row align-items-center g-3">
+
+        <div class="col-lg-5">
+          <h5 class="fw-bold mb-1">All Products</h5>
+          <p class="text-secondary small mb-0">
+            View and manage your inventory.
+          </p>
+        </div>
+
+        <!-- Search -->
+        <div class="col-lg-4">
+
+          <div class="input-group">
+
+            <span class="input-group-text bg-light border-end-0">
+              <i class="bi bi-search text-secondary"></i>
+            </span>
+
+            <input
+              type="text"
+              class="form-control bg-light border-start-0"
+              [(ngModel)]="searchTerm"
+              placeholder="Search products...">
+
+          </div>
+
+        </div>
+
+        <!-- Category Filter -->
+        <div class="col-lg-3">
+
+          <select
+            class="form-select bg-light"
+            [(ngModel)]="selectedCategoryId">
+
+            <option [ngValue]="0">All Categories</option>
+
+            @for (category of categories; track category.categoryId) {
+              <option [ngValue]="category.categoryId">
+                {{ category.categoryName }}
+              </option>
+            }
+
+          </select>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading) {
+
+      <div class="text-center py-5">
+
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+
+        <p class="text-secondary mt-2">
+          Loading products...
+        </p>
+
+      </div>
+
+    }
+
+    <!-- Error -->
+    @if (errorMessage) {
+
+      <div class="alert alert-danger m-4" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+
+    }
+
+    <!-- Product Data -->
+    @if (!isLoading && !errorMessage) {
+
+      @if (filteredProducts.length > 0) {
+
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-primary">
+
+              <tr>
+                <th class="ps-4 py-3">Product</th>
+                <th>SKU</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th class="text-center">Actions</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (product of filteredProducts; track product.productId) {
+
+                <tr>
+
+                  <!-- Product -->
+                  <td class="ps-4">
+
+                    <div class="d-flex align-items-center">
+
+                      <div class="bg-primary-subtle text-primary rounded-2 p-2 me-3">
+                        <i class="bi bi-box-seam fs-5"></i>
+                      </div>
+
+                      <div>
+                        <span class="fw-semibold d-block">
+                          {{ product.productName }}
+                        </span>
+
+                        <small class="text-secondary">
+                          #{{ product.productId }}
+                        </small>
+                      </div>
+
+                    </div>
+
+                  </td>
+
+                  <!-- SKU -->
+                  <td>
+                    <span class="badge bg-light text-dark border">
+                      {{ product.sku }}
+                    </span>
+                  </td>
+
+                  <!-- Category -->
+                  <td>
+                    {{ product.categoryName }}
+                  </td>
+
+                  <!-- Price -->
+                  <td class="fw-semibold">
+                    {{ product.price | currency:'INR':'symbol':'1.2-2' }}
+                  </td>
+
+                  <!-- Stock -->
+                  <td>
+
+                    @if (product.stockQuantity > 0) {
+                      <span class="badge bg-success-subtle text-success">
+                        {{ product.stockQuantity }} units
+                      </span>
+                    } @else {
+                      <span class="badge bg-danger-subtle text-danger">
+                        Out of Stock
+                      </span>
+                    }
+
+                  </td>
+
+                  <!-- Status -->
+                  <td>
+
+                    @if (product.isActive) {
+                      <span class="badge bg-success">
+                        Active
+                      </span>
+                    } @else {
+                      <span class="badge bg-secondary">
+                        Inactive
+                      </span>
+                    }
+
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="text-center">
+
+                    <button
+                      class="btn btn-sm btn-outline-primary me-2"
+                      title="Edit product"
+                      (click)="editProduct(product)">
+
+                      <i class="bi bi-pencil"></i>
+
+                    </button>
+
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      title="Delete product"
+                      (click)="deleteProduct(product)">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      } @else {
+
+        <!-- Empty State -->
+        <div class="text-center py-5">
+
+          <i class="bi bi-box-seam display-3 text-secondary"></i>
+
+          <h5 class="mt-3 fw-bold">
+            No Products Found
+          </h5>
+
+          <p class="text-secondary">
+            {{
+              searchTerm || selectedCategoryId !== 0
+                ? 'Try changing your search or category filter.'
+                : 'Start by adding your first product.'
+            }}
+          </p>
+
+          @if (!searchTerm && selectedCategoryId === 0) {
+            <button
+              class="btn btn-primary px-4"
+              (click)="openProductForm()">
+              <i class="bi bi-plus-lg me-2"></i>
+              Add Product
+            </button>
+          }
+
+        </div>
+
+      }
+
+    }
+
+    <!-- Footer -->
+    <div class="card-footer bg-white border-0 p-3">
+
+      <small class="text-secondary">
+        Showing {{ filteredProducts.length }} of {{ products.length }} products
+      </small>
+
+    </div>
+
+  </div>
+
+</div>
