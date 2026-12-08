@@ -1,12 +1,15 @@
 
 using ECommerceRevision_API.DTOs.Product;
 using ECommerceRevision_API.Services.Interfaces;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerceRevision_API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin,Customer")]
 public class ProductsController : ControllerBase
 {
     private readonly IProductService _productService;
@@ -16,6 +19,8 @@ public class ProductsController : ControllerBase
         _productService = productService;
     }
 
+    // GET: api/products
+    // Admin and Customer can view products
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -24,6 +29,8 @@ public class ProductsController : ControllerBase
         return Ok(products);
     }
 
+    // GET: api/products/1
+    // Admin and Customer can view a product
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -35,7 +42,10 @@ public class ProductsController : ControllerBase
         return Ok(product);
     }
 
+    // POST: api/products
+    // Only Admin can create products
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CreateProductDto dto)
     {
         try
@@ -53,7 +63,10 @@ public class ProductsController : ControllerBase
         }
     }
 
+    // PUT: api/products/1
+    // Only Admin can update products
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(
         int id,
         UpdateProductDto dto)
@@ -73,7 +86,10 @@ public class ProductsController : ControllerBase
         }
     }
 
+    // DELETE: api/products/1
+    // Only Admin can delete products
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         bool deleted = await _productService.DeleteAsync(id);

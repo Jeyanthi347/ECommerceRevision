@@ -1,12 +1,15 @@
 
 using ECommerceRevision_API.DTOs.Category;
 using ECommerceRevision_API.Services.Interfaces;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ECommerceRevision_API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin,Customer")]
 public class CategoriesController : ControllerBase
 {
     private readonly ICategoryService _categoryService;
@@ -16,6 +19,8 @@ public class CategoriesController : ControllerBase
         _categoryService = categoryService;
     }
 
+    // GET: api/categories
+    // Admin and Customer can view categories
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -24,6 +29,8 @@ public class CategoriesController : ControllerBase
         return Ok(categories);
     }
 
+    // GET: api/categories/1
+    // Admin and Customer can view a category
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -35,7 +42,10 @@ public class CategoriesController : ControllerBase
         return Ok(category);
     }
 
+    // POST: api/categories
+    // Only Admin can create categories
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CreateCategoryDto dto)
     {
         try
@@ -53,7 +63,10 @@ public class CategoriesController : ControllerBase
         }
     }
 
+    // PUT: api/categories/1
+    // Only Admin can update categories
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(
         int id,
         UpdateCategoryDto dto)
@@ -73,7 +86,10 @@ public class CategoriesController : ControllerBase
         }
     }
 
+    // DELETE: api/categories/1
+    // Only Admin can delete categories
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         try
