@@ -8,28 +8,43 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add controllers
+// Register Controllers
 builder.Services.AddControllers();
 
-// Add OpenAPI
+// Register OpenAPI
 builder.Services.AddOpenApi();
 
-// Configure SQL Server and Entity Framework Core
+// Configure SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Register repositories
+// Register Category Repository
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+
+// Register Product Repository
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 
-// Register services
+// Register Category Service
 builder.Services.AddScoped<ICategoryService, CategoryService>();
+
+// Register Product Service
 builder.Services.AddScoped<IProductService, ProductService>();
+
+// Configure CORS for Angular Frontend
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AngularApp", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200")
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 var app = builder.Build();
 
-// Configure HTTP request pipeline
+// Configure HTTP Request Pipeline
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -37,8 +52,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Enable CORS
+app.UseCors("AngularApp");
+
 app.UseAuthorization();
 
+// Map API Controllers
 app.MapControllers();
 
 app.Run();
