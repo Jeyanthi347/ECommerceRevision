@@ -1,0 +1,149 @@
+
+<div class="register-container">
+
+  <div class="register-card">
+
+    <div class="register-header">
+      <h2>Join <span>Trendora</span></h2>
+      <p>Create your account and start shopping</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+
+      <!-- Full Name -->
+      <div class="form-group mb-3">
+
+        <label for="fullName">Full Name</label>
+
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="bi bi-person"></i>
+          </span>
+
+          <input
+            type="text"
+            id="fullName"
+            class="form-control"
+            placeholder="Enter your full name"
+            formControlName="fullName"
+          />
+        </div>
+
+        @if (registerForm.controls.fullName.touched &&
+             registerForm.controls.fullName.hasError('required')) {
+          <small class="text-danger">Full name is required.</small>
+        }
+
+        @if (registerForm.controls.fullName.touched &&
+             registerForm.controls.fullName.hasError('minlength')) {
+          <small class="text-danger">Name must contain at least 2 characters.</small>
+        }
+
+        @if (registerForm.controls.fullName.touched &&
+             registerForm.controls.fullName.hasError('maxlength')) {
+          <small class="text-danger">Name cannot exceed 100 characters.</small>
+        }
+
+      </div>
+
+      <!-- Email -->
+      <div class="form-group mb-3">
+
+        <label for="email">Email Address</label>
+
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="bi bi-envelope"></i>
+          </span>
+
+          <input
+            type="email"
+            id="email"
+            class="form-control"
+            placeholder="Enter your email"
+            formControlName="email"
+          />
+        </div>
+
+        @if (registerForm.controls.email.touched &&
+             registerForm.controls.email.hasError('required')) {
+          <small class="text-danger">Email is required.</small>
+        }
+
+        @if (registerForm.controls.email.touched &&
+             registerForm.controls.email.hasError('email')) {
+          <small class="text-danger">Enter a valid email address.</small>
+        }
+
+      </div>
+
+      <!-- Password -->
+      <div class="form-group mb-4">
+
+        <label for="password">Password</label>
+
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="bi bi-lock"></i>
+          </span>
+
+          <input
+            type="password"
+            id="password"
+            class="form-control"
+            placeholder="Create a password"
+            formControlName="password"
+          />
+        </div>
+
+        @if (registerForm.controls.password.touched &&
+             registerForm.controls.password.hasError('required')) {
+          <small class="text-danger">Password is required.</small>
+        }
+
+        @if (registerForm.controls.password.touched &&
+             registerForm.controls.password.hasError('minlength')) {
+          <small class="text-danger">Password must contain at least 8 characters.</small>
+        }
+
+        <small class="password-hint">
+          Use at least 8 characters. Your password must also meet the server's security requirements.
+        </small>
+
+      </div>
+
+      <!-- Register Button -->
+      <button
+        type="submit"
+        class="btn register-btn w-100"
+        [disabled]="isSubmitting">
+
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Creating Account...
+        } @else {
+          Create Account
+          <i class="bi bi-arrow-right ms-2"></i>
+        }
+
+      </button>
+
+    </form>
+
+    <div class="login-link">
+      <p>
+        Already have an account?
+        <a routerLink="/login">Sign In</a>
+      </p>
+    </div>
+
+  </div>
+
+</div>

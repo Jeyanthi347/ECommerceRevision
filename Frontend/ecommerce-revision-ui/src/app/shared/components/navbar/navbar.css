@@ -1,49 +1,3 @@
-/* /* 
-/* Trendora Navigation */
-/*
-:host {
-  display: block;
-}
-
-.navbar {
-  padding: 14px 0;
-}
-
-.navbar-brand {
-  font-size: 24px;
-  letter-spacing: 0.5px;
-}
-
-.nav-link {
-  color: rgba(255, 255, 255, 0.85);
-  font-weight: 500;
-  transition: color 0.2s ease;
-}
-
-.nav-link:hover,
-.nav-link.active {
-  color: #ffffff;
-}
-
-.nav-link.active {
-  font-weight: 700;
-  border-bottom: 2px solid #ffffff;
-}
-
-@media (max-width: 576px) {
-  .navbar-brand {
-    font-size: 20px;
-  }
-
-  .navbar-nav {
-    gap: 8px !important;
-  }
-
-  .nav-link {
-    font-size: 13px;
-    padding: 6px;
-  }
-}  */
 
 /* Trendora Navigation */
 
@@ -59,12 +13,14 @@
 .navbar-brand {
   font-size: 24px;
   letter-spacing: 0.5px;
+  color: #ffffff;
 }
 
 .nav-link {
   color: rgba(255, 255, 255, 0.85);
   font-weight: 500;
   transition: color 0.2s ease;
+  white-space: nowrap;
 }
 
 .nav-link:hover,
@@ -77,12 +33,33 @@
   border-bottom: 2px solid #ffffff;
 }
 
-@media (max-width: 576px) {
+.user-name {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-outline-light {
+  white-space: nowrap;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 10px 0;
+  }
+
+  .navbar .container {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
   .navbar-brand {
     font-size: 20px;
   }
 
   .navbar-nav {
+    flex-wrap: wrap;
     gap: 8px !important;
   }
 

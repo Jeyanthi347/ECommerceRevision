@@ -1,0 +1,100 @@
+
+<div class="login-container">
+
+  <div class="login-card">
+
+    <div class="login-header">
+      <h2>Welcome to <span>Trendora</span></h2>
+      <p>Sign in to continue shopping</p>
+    </div>
+
+    @if (errorMessage) {
+      <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+      <!-- Email -->
+      <div class="form-group mb-3">
+        <label for="email">Email Address</label>
+
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="bi bi-envelope"></i>
+          </span>
+
+          <input
+            type="email"
+            id="email"
+            class="form-control"
+            placeholder="Enter your email"
+            formControlName="email"
+          />
+        </div>
+
+        @if (loginForm.controls.email.touched &&
+             loginForm.controls.email.hasError('required')) {
+          <small class="text-danger">Email is required.</small>
+        }
+
+        @if (loginForm.controls.email.touched &&
+             loginForm.controls.email.hasError('email')) {
+          <small class="text-danger">Enter a valid email address.</small>
+        }
+      </div>
+
+      <!-- Password -->
+      <div class="form-group mb-4">
+        <label for="password">Password</label>
+
+        <div class="input-group">
+          <span class="input-group-text">
+            <i class="bi bi-lock"></i>
+          </span>
+
+          <input
+            type="password"
+            id="password"
+            class="form-control"
+            placeholder="Enter your password"
+            formControlName="password"
+          />
+        </div>
+
+        @if (loginForm.controls.password.touched &&
+             loginForm.controls.password.hasError('required')) {
+          <small class="text-danger">Password is required.</small>
+        }
+      </div>
+
+      <!-- Login Button -->
+      <button
+        type="submit"
+        class="btn login-btn w-100"
+        [disabled]="isSubmitting">
+
+        @if (isSubmitting) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Signing in...
+        } @else {
+          Sign In
+          <i class="bi bi-arrow-right ms-2"></i>
+        }
+
+      </button>
+
+    </form>
+
+    <div class="register-link">
+      <p>
+        Don't have an account?
+        <a routerLink="/register">Create an account</a>
+      </p>
+    </div>
+
+  </div>
+
+</div>

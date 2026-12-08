@@ -1,0 +1,62 @@
+
+<div class="admin-dashboard">
+
+  <div class="dashboard-header">
+    <div>
+      <h2>Admin Dashboard</h2>
+      <p>Welcome back, {{ adminName }}!</p>
+    </div>
+
+    <span class="admin-badge">
+      <i class="bi bi-shield-check"></i>
+      Administrator
+    </span>
+  </div>
+
+  <div class="welcome-card">
+    <h3>Welcome to Trendora Management</h3>
+    <p>
+      Manage your products and categories from one place.
+      Keep your shopping platform organized and up to date.
+    </p>
+  </div>
+
+  <div class="management-grid">
+
+    <div class="management-card">
+      <div class="card-icon">
+        <i class="bi bi-grid"></i>
+      </div>
+
+      <h4>Category Management</h4>
+
+      <p>
+        Create, view, update and manage product categories.
+      </p>
+
+      <a routerLink="/admin/categories" class="management-link">
+        Manage Categories
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+    <div class="management-card">
+      <div class="card-icon">
+        <i class="bi bi-box-seam"></i>
+      </div>
+
+      <h4>Product Management</h4>
+
+      <p>
+        Manage products, prices, stock quantities and details.
+      </p>
+
+      <a routerLink="/admin/products" class="management-link">
+        Manage Products
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+
+  </div>
+
+</div>
