@@ -1,4 +1,6 @@
 
+using System.Text;
+
 using ECommerceRevision_API.Data;
 using ECommerceRevision_API.Helpers;
 using ECommerceRevision_API.Models;
@@ -11,99 +13,95 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-
-using System.Text;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load User Secrets for local development
+// Load User Secrets
 builder.Configuration.AddUserSecrets<Program>(optional: true);
 
-// Register Controllers
+// Controllers
 builder.Services.AddControllers();
 
-// Register OpenAPI
-builder.Services.AddOpenApi();
+// Swagger configuration
+builder.Services.AddEndpointsApiExplorer();
 
-// Configure SQL Server Database
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// Configure ASP.NET Core Identity
-builder.Services
-    .AddIdentity<User, IdentityRole>(options =>
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
     {
-        // Password Requirements
-        options.Password.RequiredLength = 8;
-        options.Password.RequireDigit = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireNonAlphanumeric = true;
+        Title = "Trendora ECommerce API",
+        Version = "v1",
+        Description = "ECommerce API for Trendora"
+    });
 
-        // Unique Email
-        options.User.RequireUniqueEmail = true;
+    // JWT Authentication definition
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token."
+    });
 
-        // Account Lockout
-        options.Lockout.MaxFailedAccessAttempts = 5;
-        options.Lockout.DefaultLockoutTimeSpan =
-            TimeSpan.FromMinutes(15);
-        options.Lockout.AllowedForNewUsers = true;
-    })
+    // JWT Security Requirement
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+});
+
+// Database connection
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+// Identity configuration
+builder.Services.AddIdentity<User, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// Configure JWT Authentication
+// JWT configuration
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
-var secretKey = jwtSettings["Key"]
-    ?? throw new InvalidOperationException("JWT Key is missing.");
+var key = Encoding.UTF8.GetBytes(
+    jwtSettings["Key"]!);
 
-var key = Encoding.UTF8.GetBytes(secretKey);
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme =
+        JwtBearerDefaults.AuthenticationScheme;
 
-builder.Services
-    .AddAuthentication(options =>
+    options.DefaultChallengeScheme =
+        JwtBearerDefaults.AuthenticationScheme;
+})
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
     {
-        options.DefaultAuthenticateScheme =
-            JwtBearerDefaults.AuthenticationScheme;
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
 
-        options.DefaultChallengeScheme =
-            JwtBearerDefaults.AuthenticationScheme;
-    })
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
+        ValidIssuer = jwtSettings["Issuer"],
+        ValidAudience = jwtSettings["Audience"],
 
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidAudience = jwtSettings["Audience"],
+        IssuerSigningKey = new SymmetricSecurityKey(key),
 
-            IssuerSigningKey = new SymmetricSecurityKey(key),
+        ClockSkew = TimeSpan.Zero
+    };
+});
 
-            ClockSkew = TimeSpan.Zero
-        };
-    });
+// Authorization
+builder.Services.AddAuthorization();
 
-// Register Category Repository
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-
-// Register Product Repository
-builder.Services.AddScoped<IProductRepository, ProductRepository>();
-
-// Register Category Service
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-
-// Register Product Service
-builder.Services.AddScoped<IProductService, ProductService>();
-
-// Register Authentication Service
-builder.Services.AddScoped<IAuthService, AuthService>();
-
-// Configure CORS for Angular Frontend
+// CORS configuration
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularApp", policy =>
@@ -114,34 +112,47 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Repository registrations
+builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<ICartRepository, CartRepository>();
+
+// Service registrations
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ICartService, CartService>();
+
 var app = builder.Build();
 
-// Seed Admin and Customer Roles
+// Seed roles and admin account
 await RoleSeeder.SeedRolesAsync(app.Services);
 
-// Seed Initial Admin Account
 await AdminSeeder.SeedAdminAsync(
     app.Services,
     app.Configuration);
 
-// Configure HTTP Request Pipeline
+// HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint(
+            "/swagger/v1/swagger.json",
+            "Trendora ECommerce API v1");
+    });
 }
 
 app.UseHttpsRedirection();
 
-// Enable CORS
 app.UseCors("AngularApp");
 
-// Enable Authentication
 app.UseAuthentication();
 
-// Enable Authorization
 app.UseAuthorization();
 
-// Map API Controllers
 app.MapControllers();
 
 app.Run();

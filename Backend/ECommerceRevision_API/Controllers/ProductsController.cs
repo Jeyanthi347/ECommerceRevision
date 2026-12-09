@@ -1,7 +1,6 @@
 
 using ECommerceRevision_API.DTOs.Product;
 using ECommerceRevision_API.Services.Interfaces;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,7 +19,7 @@ public class ProductsController : ControllerBase
     }
 
     // GET: api/products
-    // Admin and Customer can view products
+    // Admin and Customer can view all products.
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -30,7 +29,7 @@ public class ProductsController : ControllerBase
     }
 
     // GET: api/products/1
-    // Admin and Customer can view a product
+    // Admin and Customer can view a product.
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -42,8 +41,26 @@ public class ProductsController : ControllerBase
         return Ok(product);
     }
 
+    // GET: api/products/search
+    // Search, filter, sort and paginate products.
+    [HttpGet("search")]
+    public async Task<IActionResult> Search(
+        [FromQuery] ProductSearchDto searchDto)
+    {
+        try
+        {
+            var result = await _productService.SearchAsync(searchDto);
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     // POST: api/products
-    // Only Admin can create products
+    // Only Admin can create products.
     [HttpPost]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create(CreateProductDto dto)
@@ -64,7 +81,7 @@ public class ProductsController : ControllerBase
     }
 
     // PUT: api/products/1
-    // Only Admin can update products
+    // Only Admin can update products.
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(
@@ -87,7 +104,7 @@ public class ProductsController : ControllerBase
     }
 
     // DELETE: api/products/1
-    // Only Admin can delete products
+    // Only Admin can delete products.
     [HttpDelete("{id:int}")]
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)

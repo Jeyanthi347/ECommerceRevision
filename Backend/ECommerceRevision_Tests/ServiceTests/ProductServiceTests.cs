@@ -25,7 +25,6 @@ public class ProductServiceTests
     [Fact]
     public async Task GetAllAsync_ShouldReturnAllProducts()
     {
-        // Arrange: Prepare sample product data.
         var products = new List<Product>
         {
             new()
@@ -58,15 +57,12 @@ public class ProductServiceTests
             }
         };
 
-        // Configure repository to return the sample products.
         _productRepositoryMock
             .Setup(repository => repository.GetAllAsync())
             .ReturnsAsync(products);
 
-        // Act: Retrieve all products.
         var result = await _productService.GetAllAsync();
 
-        // Assert: Verify the returned products.
         Assert.Equal(2, result.Count);
         Assert.Equal("Laptop", result[0].ProductName);
         Assert.Equal("Mobile", result[1].ProductName);
@@ -77,7 +73,6 @@ public class ProductServiceTests
     [Fact]
     public async Task GetByIdAsync_ShouldReturnProduct_WhenProductExists()
     {
-        // Arrange: Prepare an existing product.
         var product = new Product
         {
             ProductId = 1,
@@ -97,10 +92,8 @@ public class ProductServiceTests
             .Setup(repository => repository.GetByIdAsync(1))
             .ReturnsAsync(product);
 
-        // Act: Retrieve the product.
         var result = await _productService.GetByIdAsync(1);
 
-        // Assert: Verify product details.
         Assert.NotNull(result);
         Assert.Equal(1, result.ProductId);
         Assert.Equal("Laptop", result.ProductName);
@@ -111,15 +104,12 @@ public class ProductServiceTests
     [Fact]
     public async Task GetByIdAsync_ShouldReturnNull_WhenProductDoesNotExist()
     {
-        // Arrange: Simulate a product that does not exist.
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(100))
             .ReturnsAsync((Product?)null);
 
-        // Act: Search for the product.
         var result = await _productService.GetByIdAsync(100);
 
-        // Assert: Verify that the result is null.
         Assert.Null(result);
     }
 
@@ -127,7 +117,6 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_ShouldCreateProduct_WhenDataIsValid()
     {
-        // Arrange: Prepare product creation data.
         var dto = new CreateProductDto
         {
             ProductName = "Laptop",
@@ -138,28 +127,23 @@ public class ProductServiceTests
             CategoryId = 1
         };
 
-        // Verify that the selected category exists.
         _productRepositoryMock
             .Setup(repository => repository.CategoryExistsAsync(1))
             .ReturnsAsync(true);
 
-        // No existing product has this SKU.
         _productRepositoryMock
             .Setup(repository => repository.GetBySkuAsync("LAP001"))
             .ReturnsAsync((Product?)null);
 
-        // Simulate adding the product and generating its ID.
         _productRepositoryMock
             .Setup(repository => repository.AddAsync(It.IsAny<Product>()))
             .Callback<Product>(product => product.ProductId = 1)
             .Returns(Task.CompletedTask);
 
-        // Simulate successful database save.
         _productRepositoryMock
             .Setup(repository => repository.SaveChangesAsync())
             .ReturnsAsync(true);
 
-        // Return the created product when the service reloads it.
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(1))
             .ReturnsAsync(new Product
@@ -179,10 +163,8 @@ public class ProductServiceTests
                 }
             });
 
-        // Act: Create the product.
         var result = await _productService.CreateAsync(dto);
 
-        // Assert: Verify the created product.
         Assert.Equal(1, result.ProductId);
         Assert.Equal("Laptop", result.ProductName);
         Assert.Equal("LAP001", result.SKU);
@@ -198,7 +180,6 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_ShouldThrowException_WhenSkuAlreadyExists()
     {
-        // Arrange: Prepare product data with an existing SKU.
         var dto = new CreateProductDto
         {
             ProductName = "Laptop",
@@ -212,7 +193,6 @@ public class ProductServiceTests
             .Setup(repository => repository.CategoryExistsAsync(1))
             .ReturnsAsync(true);
 
-        // Simulate an existing product with the same SKU.
         _productRepositoryMock
             .Setup(repository => repository.GetBySkuAsync("LAP001"))
             .ReturnsAsync(new Product
@@ -222,11 +202,9 @@ public class ProductServiceTests
                 SKU = "LAP001"
             });
 
-        // Act: Attempt to create a duplicate product.
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _productService.CreateAsync(dto));
 
-        // Assert: Verify the expected error message.
         Assert.Equal(
             "A product with this SKU already exists.",
             exception.Message);
@@ -240,7 +218,6 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_ShouldThrowException_WhenCategoryDoesNotExist()
     {
-        // Arrange: Prepare product data with an invalid category ID.
         var dto = new CreateProductDto
         {
             ProductName = "Laptop",
@@ -254,16 +231,13 @@ public class ProductServiceTests
             .Setup(repository => repository.CategoryExistsAsync(100))
             .ReturnsAsync(false);
 
-        // Act: Attempt to create the product.
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _productService.CreateAsync(dto));
 
-        // Assert: Verify the expected error message.
         Assert.Equal(
             "The selected category does not exist.",
             exception.Message);
 
-        // SKU lookup and product insertion should not happen.
         _productRepositoryMock.Verify(
             repository => repository.GetBySkuAsync(It.IsAny<string>()),
             Times.Never);
@@ -277,7 +251,6 @@ public class ProductServiceTests
     [Fact]
     public async Task UpdateAsync_ShouldUpdateProduct_WhenProductExists()
     {
-        // Arrange: Prepare an existing product.
         var product = new Product
         {
             ProductId = 1,
@@ -325,10 +298,8 @@ public class ProductServiceTests
             .Setup(repository => repository.SaveChangesAsync())
             .ReturnsAsync(true);
 
-        // Act: Update the product.
         var result = await _productService.UpdateAsync(1, dto);
 
-        // Assert: Verify the updated product details.
         Assert.NotNull(result);
         Assert.Equal("Updated Laptop", result.ProductName);
         Assert.Equal("LAP002", result.SKU);
@@ -344,7 +315,6 @@ public class ProductServiceTests
     [Fact]
     public async Task UpdateAsync_ShouldReturnNull_WhenProductDoesNotExist()
     {
-        // Arrange: Prepare update data.
         var dto = new UpdateProductDto
         {
             ProductName = "Updated Laptop",
@@ -359,10 +329,8 @@ public class ProductServiceTests
             .Setup(repository => repository.GetByIdAsync(100))
             .ReturnsAsync((Product?)null);
 
-        // Act: Attempt to update the missing product.
         var result = await _productService.UpdateAsync(100, dto);
 
-        // Assert: Verify that the result is null.
         Assert.Null(result);
 
         _productRepositoryMock.Verify(
@@ -374,7 +342,6 @@ public class ProductServiceTests
     [Fact]
     public async Task UpdateAsync_ShouldThrowException_WhenSkuAlreadyExists()
     {
-        // Arrange: Prepare the product being updated.
         var product = new Product
         {
             ProductId = 1,
@@ -406,7 +373,6 @@ public class ProductServiceTests
             .Setup(repository => repository.CategoryExistsAsync(1))
             .ReturnsAsync(true);
 
-        // Another product already uses this SKU.
         _productRepositoryMock
             .Setup(repository => repository.GetBySkuAsync("MOB001"))
             .ReturnsAsync(new Product
@@ -416,11 +382,9 @@ public class ProductServiceTests
                 SKU = "MOB001"
             });
 
-        // Act: Attempt to update using the duplicate SKU.
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => _productService.UpdateAsync(1, dto));
 
-        // Assert: Verify the expected error message.
         Assert.Equal(
             "A product with this SKU already exists.",
             exception.Message);
@@ -434,7 +398,6 @@ public class ProductServiceTests
     [Fact]
     public async Task DeleteAsync_ShouldDeleteProduct_WhenProductExists()
     {
-        // Arrange: Prepare an existing product.
         var product = new Product
         {
             ProductId = 1,
@@ -459,10 +422,8 @@ public class ProductServiceTests
             .Setup(repository => repository.SaveChangesAsync())
             .ReturnsAsync(true);
 
-        // Act: Delete the product.
         var result = await _productService.DeleteAsync(1);
 
-        // Assert: Verify successful deletion.
         Assert.True(result);
 
         _productRepositoryMock.Verify(
@@ -474,19 +435,171 @@ public class ProductServiceTests
     [Fact]
     public async Task DeleteAsync_ShouldReturnFalse_WhenProductDoesNotExist()
     {
-        // Arrange: Simulate a product that does not exist.
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(100))
             .ReturnsAsync((Product?)null);
 
-        // Act: Attempt to delete the product.
         var result = await _productService.DeleteAsync(100);
 
-        // Assert: Verify deletion was unsuccessful.
         Assert.False(result);
 
         _productRepositoryMock.Verify(
             repository => repository.DeleteAsync(It.IsAny<Product>()),
             Times.Never);
+    }
+
+    // TEST 12: Search products and return paginated results.
+    [Fact]
+    public async Task SearchAsync_ShouldReturnPagedProducts()
+    {
+        var products = new List<Product>
+        {
+            new()
+            {
+                ProductId = 1,
+                ProductName = "Laptop",
+                SKU = "LAP001",
+                Price = 50000,
+                StockQuantity = 10,
+                CategoryId = 1,
+                IsActive = true,
+                Category = new Category
+                {
+                    CategoryId = 1,
+                    CategoryName = "Electronics"
+                }
+            },
+            new()
+            {
+                ProductId = 2,
+                ProductName = "Mobile",
+                SKU = "MOB001",
+                Price = 20000,
+                StockQuantity = 15,
+                CategoryId = 1,
+                IsActive = true,
+                Category = new Category
+                {
+                    CategoryId = 1,
+                    CategoryName = "Electronics"
+                }
+            }
+        };
+
+        var searchDto = new ProductSearchDto
+        {
+            SearchTerm = "Laptop",
+            PageNumber = 1,
+            PageSize = 2
+        };
+
+        _productRepositoryMock
+            .Setup(repository => repository.SearchAsync(searchDto))
+            .ReturnsAsync((products, 2));
+
+        var result = await _productService.SearchAsync(searchDto);
+
+        Assert.Equal(2, result.Products.Count);
+        Assert.Equal("Laptop", result.Products[0].ProductName);
+        Assert.Equal("Mobile", result.Products[1].ProductName);
+        Assert.Equal("Electronics", result.Products[0].CategoryName);
+
+        Assert.Equal(1, result.PageNumber);
+        Assert.Equal(2, result.PageSize);
+        Assert.Equal(2, result.TotalRecords);
+        Assert.Equal(1, result.TotalPages);
+        Assert.False(result.HasPreviousPage);
+        Assert.False(result.HasNextPage);
+
+        _productRepositoryMock.Verify(
+            repository => repository.SearchAsync(searchDto),
+            Times.Once);
+    }
+
+    // TEST 13: Reject search when minimum price exceeds maximum price.
+    [Fact]
+    public async Task SearchAsync_ShouldThrowException_WhenMinPriceExceedsMaxPrice()
+    {
+        var searchDto = new ProductSearchDto
+        {
+            MinPrice = 50000,
+            MaxPrice = 10000
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => _productService.SearchAsync(searchDto));
+
+        Assert.Equal(
+            "Minimum price cannot be greater than maximum price.",
+            exception.Message);
+
+        _productRepositoryMock.Verify(
+            repository => repository.SearchAsync(It.IsAny<ProductSearchDto>()),
+            Times.Never);
+    }
+
+    // TEST 14: Reject search when category ID is zero or negative.
+    [Fact]
+    public async Task SearchAsync_ShouldThrowException_WhenCategoryIdIsInvalid()
+    {
+        var searchDto = new ProductSearchDto
+        {
+            CategoryId = 0
+        };
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => _productService.SearchAsync(searchDto));
+
+        Assert.Equal(
+            "Category ID must be greater than zero.",
+            exception.Message);
+
+        _productRepositoryMock.Verify(
+            repository => repository.SearchAsync(It.IsAny<ProductSearchDto>()),
+            Times.Never);
+    }
+
+    // TEST 15: Calculate pagination details correctly.
+    [Fact]
+    public async Task SearchAsync_ShouldCalculatePaginationCorrectly()
+    {
+        var products = new List<Product>
+        {
+            new()
+            {
+                ProductId = 3,
+                ProductName = "Tablet",
+                SKU = "TAB001",
+                Price = 30000,
+                StockQuantity = 10,
+                CategoryId = 1,
+                IsActive = true,
+                Category = new Category
+                {
+                    CategoryId = 1,
+                    CategoryName = "Electronics"
+                }
+            }
+        };
+
+        var searchDto = new ProductSearchDto
+        {
+            PageNumber = 2,
+            PageSize = 1
+        };
+
+        _productRepositoryMock
+            .Setup(repository => repository.SearchAsync(searchDto))
+            .ReturnsAsync((products, 3));
+
+        var result = await _productService.SearchAsync(searchDto);
+
+        Assert.Single(result.Products);
+        Assert.Equal(2, result.PageNumber);
+        Assert.Equal(1, result.PageSize);
+        Assert.Equal(3, result.TotalRecords);
+        Assert.Equal(3, result.TotalPages);
+        Assert.True(result.HasPreviousPage);
+        Assert.True(result.HasNextPage);
     }
 }
