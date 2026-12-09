@@ -6,6 +6,7 @@ import { Observable, tap } from 'rxjs';
 import { AuthResponse } from '../models/auth-response.model';
 import { RegisterRequest } from '../models/register-request.model';
 import { LoginRequest } from '../models/login-request.model';
+import { environment } from '../../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -14,7 +15,8 @@ export class AuthService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://localhost:5100/api/auth';
+  //private apiUrl = 'http://localhost:5100/api/auth';
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
 
   private readonly TOKEN_KEY = 'trendora_token';
   private readonly USER_KEY = 'trendora_user';

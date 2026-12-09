@@ -1,14 +1,21 @@
 
 import { TestBed } from '@angular/core/testing';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
 
 import { AuthService } from './auth.service';
 import { AuthResponse } from '../models/auth-response.model';
+import { environment } from '../../../../environments/environment';
 
 describe('AuthService', () => {
+
   let service: AuthService;
   let httpMock: HttpTestingController;
+
+  const apiUrl = `${environment.apiUrl}/auth`;
 
   const mockResponse: AuthResponse = {
     userId: 'user-123',
@@ -20,6 +27,10 @@ describe('AuthService', () => {
   };
 
   beforeEach(() => {
+
+    // Reset the previous TestBed configuration
+    TestBed.resetTestingModule();
+
     TestBed.configureTestingModule({
       providers: [
         AuthService,
@@ -44,6 +55,7 @@ describe('AuthService', () => {
   });
 
   it('should register a customer successfully', () => {
+
     const request = {
       fullName: 'Test User',
       email: 'test@trendora.com',
@@ -55,9 +67,7 @@ describe('AuthService', () => {
       expect(service.getToken()).toBe('test-jwt-token');
     });
 
-    const req = httpMock.expectOne(
-      'http://localhost:5100/api/auth/register'
-    );
+    const req = httpMock.expectOne(`${apiUrl}/register`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);
@@ -66,6 +76,7 @@ describe('AuthService', () => {
   });
 
   it('should login successfully', () => {
+
     const request = {
       email: 'test@trendora.com',
       password: 'Trendora@123'
@@ -75,9 +86,7 @@ describe('AuthService', () => {
       expect(response).toEqual(mockResponse);
     });
 
-    const req = httpMock.expectOne(
-      'http://localhost:5100/api/auth/login'
-    );
+    const req = httpMock.expectOne(`${apiUrl}/login`);
 
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(request);
@@ -88,14 +97,13 @@ describe('AuthService', () => {
   });
 
   it('should store user details after login', () => {
+
     service.login({
       email: 'test@trendora.com',
       password: 'Trendora@123'
     }).subscribe();
 
-    const req = httpMock.expectOne(
-      'http://localhost:5100/api/auth/login'
-    );
+    const req = httpMock.expectOne(`${apiUrl}/login`);
 
     req.flush(mockResponse);
 
@@ -107,6 +115,7 @@ describe('AuthService', () => {
   });
 
   it('should return user roles', () => {
+
     sessionStorage.setItem(
       'trendora_roles',
       JSON.stringify(['Admin'])
@@ -116,6 +125,7 @@ describe('AuthService', () => {
   });
 
   it('should check whether the user has a role', () => {
+
     sessionStorage.setItem(
       'trendora_roles',
       JSON.stringify(['Customer'])
@@ -126,20 +136,33 @@ describe('AuthService', () => {
   });
 
   it('should check authentication status', () => {
+
     expect(service.isAuthenticated()).toBe(false);
 
-    sessionStorage.setItem('trendora_token', 'test-jwt-token');
+    sessionStorage.setItem(
+      'trendora_token',
+      'test-jwt-token'
+    );
 
     expect(service.isAuthenticated()).toBe(true);
   });
 
   it('should clear authentication details during logout', () => {
-    sessionStorage.setItem('trendora_token', 'test-jwt-token');
-    sessionStorage.setItem('trendora_user', JSON.stringify({
-      userId: 'user-123',
-      fullName: 'Test User',
-      email: 'test@trendora.com'
-    }));
+
+    sessionStorage.setItem(
+      'trendora_token',
+      'test-jwt-token'
+    );
+
+    sessionStorage.setItem(
+      'trendora_user',
+      JSON.stringify({
+        userId: 'user-123',
+        fullName: 'Test User',
+        email: 'test@trendora.com'
+      })
+    );
+
     sessionStorage.setItem(
       'trendora_roles',
       JSON.stringify(['Customer'])

@@ -33,6 +33,18 @@
   border-bottom: 2px solid #ffffff;
 }
 
+/* Cart Navigation */
+
+.cart-link {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cart-link i {
+  font-size: 17px;
+}
+
 .user-name {
   color: #ffffff;
   font-weight: 600;

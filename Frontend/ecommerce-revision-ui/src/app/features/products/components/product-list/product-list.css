@@ -54,6 +54,7 @@ h2 {
   padding-top: 16px;
   padding-bottom: 16px;
   font-size: 14px;
+  vertical-align: middle;
 }
 
 .table .badge {
@@ -63,7 +64,8 @@ h2 {
   border-radius: 6px;
 }
 
-.table .btn {
+/* Default table action buttons: Edit and Delete */
+.table .btn:not(.add-to-cart-btn) {
   width: 34px;
   height: 34px;
   display: inline-flex;
@@ -73,16 +75,63 @@ h2 {
   transition: all 0.2s ease;
 }
 
-.table .btn:hover {
+.table .btn:not(.add-to-cart-btn):hover {
   transform: translateY(-2px);
+}
+
+/* Customer Add to Cart button */
+.table .add-to-cart-btn {
+  width: 135px;
+  min-width: 135px;
+  height: 40px;
+  padding: 8px 12px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  white-space: nowrap;
+  flex-wrap: nowrap;
+
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+  transition: all 0.2s ease;
+}
+
+.table .add-to-cart-btn i {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.table .add-to-cart-btn span {
+  white-space: nowrap;
+}
+
+.table .add-to-cart-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.table .add-to-cart-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Actions column */
+.table th:last-child,
+.table td:last-child {
+  min-width: 155px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .display-3 {
   opacity: 0.6;
 }
 
+/* Responsive layout */
 @media (max-width: 768px) {
-
   .container-fluid {
     padding: 16px !important;
   }
@@ -94,5 +143,11 @@ h2 {
   .table {
     min-width: 950px;
   }
+}
 
+@media (max-width: 576px) {
+  .table .add-to-cart-btn {
+    width: 125px;
+    min-width: 125px;
+  }
 }

@@ -4,13 +4,18 @@
   <!-- Page Heading -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
     <div>
-      <h2 class="fw-bold text-dark mb-1">Category Management</h2>
+      <h2 class="fw-bold text-dark mb-1">
+        {{ isAdmin ? 'Category Management' : 'Explore Categories' }}
+      </h2>
       <p class="text-secondary mb-0">
-        Organize and manage your store categories.
+        {{ isAdmin
+          ? 'Organize and manage your store categories.'
+          : 'Browse the categories available in our store.'
+        }}
       </p>
     </div>
 
-    @if (!showCategoryForm) {
+    @if (isAdmin && !showCategoryForm) {
       <button
         class="btn btn-primary px-4 mt-3 mt-md-0"
         (click)="openCategoryForm()">
@@ -20,8 +25,8 @@
     }
   </div>
 
-  <!-- Add / Edit Category Form -->
-  @if (showCategoryForm) {
+  <!-- Add / Edit Category Form - Admin only -->
+  @if (isAdmin && showCategoryForm) {
     <div class="mb-4">
       <app-category-form
         [category]="selectedCategory"
@@ -63,7 +68,10 @@
         <div class="col-md-6">
           <h5 class="fw-bold mb-1">All Categories</h5>
           <p class="text-secondary small mb-0">
-            Manage your product categories here.
+            {{ isAdmin
+              ? 'Manage your product categories here.'
+              : 'Browse the available product categories.'
+            }}
           </p>
         </div>
 
@@ -117,7 +125,10 @@
                 <th class="ps-4 py-3">Category ID</th>
                 <th>Category Name</th>
                 <th>Description</th>
-                <th class="text-center">Action</th>
+
+                @if (isAdmin) {
+                  <th class="text-center">Actions</th>
+                }
               </tr>
             </thead>
 
@@ -151,26 +162,26 @@
                     {{ category.description || 'No description available' }}
                   </td>
 
-                  <!-- Actions -->
-                  <td class="text-center">
+                  <!-- Actions - Admin only -->
+                  @if (isAdmin) {
+                    <td class="text-center">
 
-                    <!-- Edit Button -->
-                    <button
-                      class="btn btn-sm btn-outline-primary me-2"
-                      title="Edit category"
-                      (click)="editCategory(category)">
-                      <i class="bi bi-pencil"></i>
-                    </button>
+                      <button
+                        class="btn btn-sm btn-outline-primary me-2"
+                        title="Edit category"
+                        (click)="editCategory(category)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
 
-                    <!-- Delete Button -->
-                    <button
-                      class="btn btn-sm btn-outline-danger"
-                      title="Delete category"
-                      (click)="deleteCategory(category)">
-                      <i class="bi bi-trash"></i>
-                    </button>
+                      <button
+                        class="btn btn-sm btn-outline-danger"
+                        title="Delete category"
+                        (click)="deleteCategory(category)">
+                        <i class="bi bi-trash"></i>
+                      </button>
 
-                  </td>
+                    </td>
+                  }
 
                 </tr>
 
@@ -191,8 +202,20 @@
           </h5>
 
           <p class="text-secondary">
-            Start by adding your first category.
+            {{ isAdmin
+              ? 'Start by adding your first category.'
+              : 'No categories are currently available.'
+            }}
           </p>
+
+          @if (isAdmin) {
+            <button
+              class="btn btn-primary"
+              (click)="openCategoryForm()">
+              <i class="bi bi-plus-lg me-2"></i>
+              Add Category
+            </button>
+          }
         </div>
 
       }

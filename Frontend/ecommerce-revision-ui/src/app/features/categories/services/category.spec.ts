@@ -1,8 +1,6 @@
 
 import { TestBed } from '@angular/core/testing';
-import {
-  provideHttpClient
-} from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting
@@ -16,12 +14,29 @@ import {
   UpdateCategory
 } from '../models/category.model';
 
+import { environment } from '../../../../environments/environment';
+
 describe('CategoryService', () => {
 
   let service: CategoryService;
   let httpMock: HttpTestingController;
 
-  const apiUrl = 'https://localhost:7190/api/categories';
+  const apiUrl = `${environment.apiUrl}/categories`;
+
+  const mockCategories: Category[] = [
+    {
+      categoryId: 1,
+      categoryName: 'Electronics',
+      description: 'Electronic products'
+    },
+    {
+      categoryId: 2,
+      categoryName: 'Fashion',
+      description: 'Fashion products'
+    }
+  ];
+
+  const mockCategory: Category = mockCategories[0];
 
   beforeEach(() => {
 
@@ -42,28 +57,15 @@ describe('CategoryService', () => {
     httpMock.verify();
   });
 
-  // Test 1: Service creation
+  // 1. Service creation
   it('should be created', () => {
 
     expect(service).toBeTruthy();
 
   });
 
-  // Test 2: Get all categories
+  // 2. Get all categories
   it('should retrieve all categories', () => {
-
-    const mockCategories: Category[] = [
-      {
-        categoryId: 1,
-        categoryName: 'Electronics',
-        description: 'Electronic products'
-      },
-      {
-        categoryId: 2,
-        categoryName: 'Fashion',
-        description: 'Fashion products'
-      }
-    ];
 
     service.getAllCategories().subscribe(categories => {
 
@@ -80,14 +82,8 @@ describe('CategoryService', () => {
 
   });
 
-  // Test 3: Get category by ID
+  // 3. Get category by ID
   it('should retrieve a category by ID', () => {
-
-    const mockCategory: Category = {
-      categoryId: 1,
-      categoryName: 'Electronics',
-      description: 'Electronic products'
-    };
 
     service.getCategoryById(1).subscribe(category => {
 
@@ -103,7 +99,7 @@ describe('CategoryService', () => {
 
   });
 
-  // Test 4: Create category
+  // 4. Create category
   it('should create a new category', () => {
 
     const newCategory: CreateCategory = {
@@ -132,7 +128,7 @@ describe('CategoryService', () => {
 
   });
 
-  // Test 5: Update category
+  // 5. Update category
   it('should update an existing category', () => {
 
     const updatedCategory: UpdateCategory = {
@@ -161,7 +157,7 @@ describe('CategoryService', () => {
 
   });
 
-  // Test 6: Delete category
+  // 6. Delete category
   it('should delete a category', () => {
 
     service.deleteCategory(1).subscribe(response => {
@@ -175,6 +171,38 @@ describe('CategoryService', () => {
     expect(request.request.method).toBe('DELETE');
 
     request.flush(null);
+
+  });
+
+  // 7. Handle API error
+  it('should return an error when the category API fails', () => {
+
+    let receivedError = false;
+
+    service.getAllCategories().subscribe({
+
+      next: () => {
+        throw new Error('Expected an API error');
+      },
+
+      error: error => {
+        receivedError = true;
+        expect(error.status).toBe(500);
+      }
+
+    });
+
+    const request = httpMock.expectOne(apiUrl);
+
+    request.flush(
+      { message: 'Internal Server Error' },
+      {
+        status: 500,
+        statusText: 'Server Error'
+      }
+    );
+
+    expect(receivedError).toBe(true);
 
   });
 

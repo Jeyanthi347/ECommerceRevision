@@ -2,6 +2,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 
 import {
   Category,
@@ -17,8 +18,7 @@ export class CategoryService {
   private readonly http = inject(HttpClient);
 
   // Backend API URL
-  private readonly apiUrl =
-    'https://localhost:7190/api/categories';
+  private readonly apiUrl = `${environment.apiUrl}/categories`;
 
   // Get all categories
   getAllCategories(): Observable<Category[]> {

@@ -30,3 +30,26 @@ export interface UpdateProduct {
   categoryId: number;
   isActive: boolean;
 }
+
+// Product search request
+export interface ProductSearchRequest {
+  searchTerm?: string;
+  categoryId?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: string;
+  sortOrder?: string;
+  pageNumber: number;
+  pageSize: number;
+}
+
+// Product pagination response
+export interface ProductPagedResponse {
+  products: Product[];
+  pageNumber: number;
+  pageSize: number;
+  totalRecords: number;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+}

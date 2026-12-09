@@ -3,8 +3,7 @@
   <div class="container">
 
     <!-- Brand -->
-    <a class="navbar-brand fw-bold"
-       routerLink="/home">
+    <a class="navbar-brand fw-bold" routerLink="/home">
       <i class="bi bi-bag-heart-fill me-2"></i>
       Trendora
     </a>
@@ -14,23 +13,17 @@
 
       <!-- Guest Navigation -->
       @if (!isAuthenticated) {
-        <a class="nav-link"
-           routerLink="/home"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/home" routerLinkActive="active">
           <i class="bi bi-house-door me-1"></i>
           Home
         </a>
 
-        <a class="nav-link"
-           routerLink="/login"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/login" routerLinkActive="active">
           <i class="bi bi-box-arrow-in-right me-1"></i>
           Login
         </a>
 
-        <a class="nav-link"
-           routerLink="/register"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/register" routerLinkActive="active">
           <i class="bi bi-person-plus me-1"></i>
           Register
         </a>
@@ -38,23 +31,17 @@
 
       <!-- Admin Navigation -->
       @if (isAuthenticated && isAdmin) {
-        <a class="nav-link"
-           routerLink="/admin/dashboard"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/admin/dashboard" routerLinkActive="active">
           <i class="bi bi-speedometer2 me-1"></i>
           Dashboard
         </a>
 
-        <a class="nav-link"
-           routerLink="/admin/categories"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/admin/categories" routerLinkActive="active">
           <i class="bi bi-grid me-1"></i>
           Categories
         </a>
 
-        <a class="nav-link"
-           routerLink="/admin/products"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/admin/products" routerLinkActive="active">
           <i class="bi bi-bag me-1"></i>
           Products
         </a>
@@ -62,25 +49,27 @@
 
       <!-- Customer Navigation -->
       @if (isAuthenticated && isCustomer) {
-        <a class="nav-link"
-           routerLink="/customer/home"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/customer/home" routerLinkActive="active">
           <i class="bi bi-house-door me-1"></i>
           Home
         </a>
 
-        <a class="nav-link"
-           routerLink="/categories"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/categories" routerLinkActive="active">
           <i class="bi bi-grid me-1"></i>
           Categories
         </a>
 
-        <a class="nav-link"
-           routerLink="/products"
-           routerLinkActive="active">
+        <a class="nav-link" routerLink="/products" routerLinkActive="active">
           <i class="bi bi-bag me-1"></i>
           Products
+        </a>
+
+        <!-- Shopping Cart -->
+        <a class="nav-link cart-link"
+           routerLink="/customer/cart"
+           routerLinkActive="active">
+          <i class="bi bi-cart3 me-1"></i>
+          Cart
         </a>
       }
 

@@ -1,0 +1,195 @@
+
+<div class="cart-page">
+
+  <!-- Page Header -->
+  <div class="cart-header">
+    <div>
+      <span class="eyebrow">YOUR SHOPPING BAG</span>
+      <h1>Shopping Cart</h1>
+      <p>Review your selected products before checkout.</p>
+    </div>
+
+    <a routerLink="/products" class="continue-link">
+      <span>←</span> Continue Shopping
+    </a>
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Loading your cart...</p>
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Success Message -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (!isLoading && !isCartEmpty && cart) {
+
+    <div class="cart-layout">
+
+      <!-- Cart Items -->
+      <section class="cart-items-section">
+
+        <div class="section-heading">
+          <h2>Your Items</h2>
+          <span class="item-count">
+            {{ cart.totalItems }} items
+          </span>
+        </div>
+
+        @for (item of cart.items; track item.cartItemId) {
+
+          <div class="cart-item">
+
+            <!-- Product Image Placeholder -->
+            <div class="product-image">
+              <span>{{ item.productName.charAt(0) }}</span>
+            </div>
+
+            <!-- Product Information -->
+            <div class="product-details">
+              <h3>{{ item.productName }}</h3>
+              <p class="product-sku">SKU: {{ item.sku }}</p>
+
+              <p class="unit-price">
+                {{ item.unitPrice | currency:'INR':'symbol':'1.2-2' }}
+              </p>
+
+              <button
+                class="remove-button"
+                type="button"
+                [disabled]="isUpdating"
+                (click)="removeItem(item)">
+                Remove
+              </button>
+            </div>
+
+            <!-- Quantity -->
+            <div class="quantity-section">
+              <span class="quantity-label">Quantity</span>
+
+              <div class="quantity-control">
+                <button
+                  type="button"
+                  [disabled]="item.quantity <= 1 || isUpdating"
+                  (click)="decreaseQuantity(item)">
+                  −
+                </button>
+
+                <span>{{ item.quantity }}</span>
+
+                <button
+                  type="button"
+                  [disabled]="item.quantity >= 100 || isUpdating"
+                  (click)="increaseQuantity(item)">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- Subtotal -->
+            <div class="item-subtotal">
+              <span class="subtotal-label">Subtotal</span>
+              <strong>
+                {{ item.subTotal | currency:'INR':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+          </div>
+
+        }
+
+      </section>
+
+      <!-- Order Summary -->
+      <aside class="order-summary">
+
+        <h2>Order Summary</h2>
+
+        <div class="summary-row">
+          <span>Total Items</span>
+          <span>{{ cart.totalItems }}</span>
+        </div>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span>
+            {{ cart.totalAmount | currency:'INR':'symbol':'1.2-2' }}
+          </span>
+        </div>
+
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span class="free-shipping">Calculated at checkout</span>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-total">
+          <span>Total Amount</span>
+          <strong>
+            {{ cart.totalAmount | currency:'INR':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        <button
+          type="button"
+          class="checkout-button"
+          disabled>
+          Proceed to Checkout
+          <span>→</span>
+        </button>
+
+        <div class="secure-message">
+          <span>✓</span>
+          Secure shopping experience
+        </div>
+
+        <a routerLink="/products" class="back-shopping">
+          Continue Shopping
+        </a>
+
+      </aside>
+
+    </div>
+
+  }
+
+  <!-- Empty Cart -->
+  @if (!isLoading && isCartEmpty) {
+
+    <div class="empty-cart">
+
+      <div class="empty-cart-icon">
+        <span>🛒</span>
+      </div>
+
+      <h2>Your cart is empty</h2>
+
+      <p>
+        Looks like you haven't added anything to your cart yet.
+        Explore our collection and find something you love!
+      </p>
+
+      <a routerLink="/products" class="shop-button">
+        Start Shopping <span>→</span>
+      </a>
+
+    </div>
+
+  }
+
+</div>

@@ -11,6 +11,7 @@ import { finalize } from 'rxjs';
 import { CategoryService } from '../../services/category';
 import { Category } from '../../models/category.model';
 import { CategoryForm } from '../category-form/category-form';
+import { AuthService } from '../../../auth/services/auth.service';
 
 @Component({
   selector: 'app-category-list',
@@ -21,6 +22,7 @@ import { CategoryForm } from '../category-form/category-form';
 export class CategoryList implements OnInit {
 
   private readonly categoryService = inject(CategoryService);
+  private readonly authService = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   categories: Category[] = [];
@@ -30,14 +32,18 @@ export class CategoryList implements OnInit {
 
   showCategoryForm = false;
 
-  // Selected category for editing
   selectedCategory: Category | null = null;
+
+  // Check whether the logged-in user is an Admin
+  get isAdmin(): boolean {
+    return this.authService.hasRole('Admin');
+  }
 
   ngOnInit(): void {
     this.loadCategories();
   }
 
-  // Load all categories
+  // Load categories for both Admin and Customer
   loadCategories(): void {
 
     this.isLoading = true;
@@ -53,22 +59,28 @@ export class CategoryList implements OnInit {
       .subscribe({
         next: (data) => {
           this.categories = data;
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error('Error loading categories:', error);
           this.errorMessage = 'Unable to load categories.';
+          this.cdr.markForCheck();
         }
       });
   }
 
-  // Open form for creating a category
+  // Open form for creating a category - Admin only
   openCategoryForm(): void {
+    if (!this.isAdmin) return;
+
     this.selectedCategory = null;
     this.showCategoryForm = true;
   }
 
-  // Open form for editing a category
+  // Open form for editing a category - Admin only
   editCategory(category: Category): void {
+    if (!this.isAdmin) return;
+
     this.selectedCategory = category;
     this.showCategoryForm = true;
   }
@@ -85,8 +97,10 @@ export class CategoryList implements OnInit {
     this.loadCategories();
   }
 
-  // Delete category
+  // Delete category - Admin only
   deleteCategory(category: Category): void {
+
+    if (!this.isAdmin) return;
 
     const confirmed = window.confirm(
       `Are you sure you want to delete "${category.categoryName}"?`
@@ -102,14 +116,11 @@ export class CategoryList implements OnInit {
       .subscribe({
         next: () => {
 
-          // Immediately remove deleted category from the UI
           this.categories = this.categories.filter(
             item => item.categoryId !== category.categoryId
           );
 
-          // Update the total category count and table
           this.cdr.markForCheck();
-
         },
         error: (error) => {
 
