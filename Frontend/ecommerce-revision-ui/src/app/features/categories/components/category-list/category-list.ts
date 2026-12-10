@@ -1,4 +1,3 @@
-
 import {
   Component,
   OnInit,
@@ -27,6 +26,9 @@ export class CategoryList implements OnInit {
 
   categories: Category[] = [];
 
+  // Stores the text entered in the search box
+  searchTerm = '';
+
   isLoading = false;
   errorMessage = '';
 
@@ -39,8 +41,31 @@ export class CategoryList implements OnInit {
     return this.authService.hasRole('Admin');
   }
 
+  // Filter categories based on the search text
+  get filteredCategories(): Category[] {
+
+    const searchText = this.searchTerm.trim().toLowerCase();
+
+    // Show all categories when the search box is empty
+    if (!searchText) {
+      return this.categories;
+    }
+
+    return this.categories.filter(category =>
+      category.categoryName.toLowerCase().includes(searchText) ||
+      (category.description ?? '').toLowerCase().includes(searchText)
+    );
+  }
+
   ngOnInit(): void {
     this.loadCategories();
+  }
+
+  // Handle text entered in the search box
+  onSearch(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    this.searchTerm = input.value;
   }
 
   // Load categories for both Admin and Customer

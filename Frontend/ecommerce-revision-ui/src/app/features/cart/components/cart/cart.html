@@ -36,6 +36,7 @@
     </div>
   }
 
+  <!-- Cart Content -->
   @if (!isLoading && !isCartEmpty && cart) {
 
     <div class="cart-layout">
@@ -45,6 +46,7 @@
 
         <div class="section-heading">
           <h2>Your Items</h2>
+
           <span class="item-count">
             {{ cart.totalItems }} items
           </span>
@@ -61,8 +63,12 @@
 
             <!-- Product Information -->
             <div class="product-details">
+
               <h3>{{ item.productName }}</h3>
-              <p class="product-sku">SKU: {{ item.sku }}</p>
+
+              <p class="product-sku">
+                SKU: {{ item.sku }}
+              </p>
 
               <p class="unit-price">
                 {{ item.unitPrice | currency:'INR':'symbol':'1.2-2' }}
@@ -75,13 +81,18 @@
                 (click)="removeItem(item)">
                 Remove
               </button>
+
             </div>
 
             <!-- Quantity -->
             <div class="quantity-section">
-              <span class="quantity-label">Quantity</span>
+
+              <span class="quantity-label">
+                Quantity
+              </span>
 
               <div class="quantity-control">
+
                 <button
                   type="button"
                   [disabled]="item.quantity <= 1 || isUpdating"
@@ -97,15 +108,22 @@
                   (click)="increaseQuantity(item)">
                   +
                 </button>
+
               </div>
+
             </div>
 
             <!-- Subtotal -->
             <div class="item-subtotal">
-              <span class="subtotal-label">Subtotal</span>
+
+              <span class="subtotal-label">
+                Subtotal
+              </span>
+
               <strong>
                 {{ item.subTotal | currency:'INR':'symbol':'1.2-2' }}
               </strong>
+
             </div>
 
           </div>
@@ -126,6 +144,7 @@
 
         <div class="summary-row">
           <span>Subtotal</span>
+
           <span>
             {{ cart.totalAmount | currency:'INR':'symbol':'1.2-2' }}
           </span>
@@ -133,24 +152,31 @@
 
         <div class="summary-row">
           <span>Shipping</span>
-          <span class="free-shipping">Calculated at checkout</span>
+
+          <span class="free-shipping">
+            Calculated at checkout
+          </span>
         </div>
 
         <div class="summary-divider"></div>
 
         <div class="summary-total">
           <span>Total Amount</span>
+
           <strong>
             {{ cart.totalAmount | currency:'INR':'symbol':'1.2-2' }}
           </strong>
         </div>
 
+        <!-- Proceed to Checkout -->
         <button
           type="button"
           class="checkout-button"
-          disabled>
+          routerLink="/customer/checkout">
+
           Proceed to Checkout
           <span>→</span>
+
         </button>
 
         <div class="secure-message">
@@ -185,7 +211,8 @@
       </p>
 
       <a routerLink="/products" class="shop-button">
-        Start Shopping <span>→</span>
+        Start Shopping
+        <span>→</span>
       </a>
 
     </div>

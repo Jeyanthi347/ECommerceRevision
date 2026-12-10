@@ -1,0 +1,453 @@
+
+<div class="checkout-page">
+
+  <!-- Page Header -->
+  <div class="checkout-header">
+    <div>
+      <span class="eyebrow">SECURE CHECKOUT</span>
+      <h1>Checkout</h1>
+      <p>Complete your delivery details and place your order.</p>
+    </div>
+
+    <a routerLink="/customer/cart" class="back-cart-link">
+      ← Back to Cart
+    </a>
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Loading your cart...</p>
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Order Success Confirmation -->
+  @if (createdOrder) {
+
+    <div class="confirmation-container">
+
+      <div class="success-icon">
+        ✓
+      </div>
+
+      <h2>Order Placed Successfully!</h2>
+
+      <p>
+        Thank you for shopping with Trendora.
+        Your order has been placed successfully.
+      </p>
+
+      <div class="confirmation-details">
+
+        <div class="confirmation-row">
+          <span>Order ID</span>
+          <strong>#{{ createdOrder.orderId }}</strong>
+        </div>
+
+        <div class="confirmation-row">
+          <span>Order Status</span>
+          <strong>{{ createdOrder.orderStatus }}</strong>
+        </div>
+
+        <div class="confirmation-row">
+          <span>Payment Method</span>
+          <strong>{{ createdOrder.paymentMethod }}</strong>
+        </div>
+
+        <div class="confirmation-row">
+          <span>Total Amount</span>
+          <strong>
+            {{ createdOrder.totalAmount | currency:'INR':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+      </div>
+
+      <a routerLink="/customer/orders" class="orders-button">
+        View My Orders →
+      </a>
+
+      <a routerLink="/products" class="continue-shopping">
+        Continue Shopping
+      </a>
+
+    </div>
+
+  }
+
+  <!-- Empty Cart -->
+  @if (!isLoading && !createdOrder && cart && cart.items.length === 0) {
+
+    <div class="empty-checkout">
+
+      <div class="empty-icon">🛒</div>
+
+      <h2>Your cart is empty</h2>
+
+      <p>
+        Add some products to your cart before proceeding to checkout.
+      </p>
+
+      <a routerLink="/products" class="shop-button">
+        Start Shopping →
+      </a>
+
+    </div>
+
+  }
+
+  <!-- Checkout Form -->
+  @if (!isLoading && !createdOrder && cart && cart.items.length > 0) {
+
+    <div class="checkout-layout">
+
+      <!-- Delivery Details -->
+      <section class="checkout-form-section">
+
+        <div class="section-heading">
+          <span class="step-number">01</span>
+
+          <div>
+            <h2>Delivery Information</h2>
+            <p>Enter your delivery address.</p>
+          </div>
+        </div>
+
+        <form
+          [formGroup]="checkoutForm"
+          (ngSubmit)="checkout()"
+          novalidate>
+
+          <!-- Full Name -->
+          <div class="form-group">
+
+            <label for="fullName">Full Name *</label>
+
+            <input
+              id="fullName"
+              type="text"
+              formControlName="fullName"
+              placeholder="Enter your full name">
+
+            @if (
+              checkoutForm.controls.fullName.touched &&
+              checkoutForm.controls.fullName.invalid
+            ) {
+              <small class="error-text">
+                @if (checkoutForm.controls.fullName.hasError('required')) {
+                  Full name is required.
+                } @else if (checkoutForm.controls.fullName.hasError('minlength')) {
+                  Full name must contain at least 3 characters.
+                } @else if (checkoutForm.controls.fullName.hasError('maxlength')) {
+                  Full name cannot exceed 100 characters.
+                }
+              </small>
+            }
+
+          </div>
+
+          <!-- Phone Number -->
+          <div class="form-group">
+
+            <label for="phoneNumber">Phone Number *</label>
+
+            <input
+              id="phoneNumber"
+              type="tel"
+              maxlength="10"
+              formControlName="phoneNumber"
+              placeholder="Enter 10-digit mobile number">
+
+            @if (
+              checkoutForm.controls.phoneNumber.touched &&
+              checkoutForm.controls.phoneNumber.invalid
+            ) {
+              <small class="error-text">
+                Enter a valid 10-digit Indian mobile number.
+              </small>
+            }
+
+          </div>
+
+          <!-- Address Lines -->
+          <div class="form-group">
+
+            <label>Address *</label>
+
+            <div formArrayName="addressLines">
+
+              @for (
+                address of addressLines.controls;
+                track $index;
+                let i = $index
+              ) {
+
+                <div class="address-line">
+
+                  <input
+                    type="text"
+                    [formControlName]="i"
+                    placeholder="House number, street, area">
+
+                  @if (addressLines.length > 1) {
+                    <button
+                      type="button"
+                      class="remove-address-button"
+                      (click)="removeAddressLine(i)">
+                      Remove
+                    </button>
+                  }
+
+                </div>
+
+                @if (address.touched && address.invalid) {
+                  <small class="error-text">
+                    Address line is required.
+                  </small>
+                }
+
+              }
+
+            </div>
+
+            <button
+              type="button"
+              class="add-address-button"
+              (click)="addAddressLine()">
+              + Add Address Line
+            </button>
+
+          </div>
+
+          <!-- City and State -->
+          <div class="form-row">
+
+            <div class="form-group">
+
+              <label for="city">City *</label>
+
+              <input
+                id="city"
+                type="text"
+                formControlName="city"
+                placeholder="Enter city">
+
+              @if (
+                checkoutForm.controls.city.touched &&
+                checkoutForm.controls.city.invalid
+              ) {
+                <small class="error-text">
+                  City is required.
+                </small>
+              }
+
+            </div>
+
+            <div class="form-group">
+
+              <label for="state">State *</label>
+
+              <input
+                id="state"
+                type="text"
+                formControlName="state"
+                placeholder="Enter state">
+
+              @if (
+                checkoutForm.controls.state.touched &&
+                checkoutForm.controls.state.invalid
+              ) {
+                <small class="error-text">
+                  State is required.
+                </small>
+              }
+
+            </div>
+
+          </div>
+
+          <!-- Postal Code -->
+          <div class="form-group">
+
+            <label for="postalCode">PIN Code *</label>
+
+            <input
+              id="postalCode"
+              type="text"
+              maxlength="6"
+              formControlName="postalCode"
+              placeholder="Enter 6-digit PIN code">
+
+            @if (
+              checkoutForm.controls.postalCode.touched &&
+              checkoutForm.controls.postalCode.invalid
+            ) {
+              <small class="error-text">
+                Enter a valid 6-digit PIN code.
+              </small>
+            }
+
+          </div>
+
+          <!-- Payment Method -->
+          <div class="section-heading payment-heading">
+
+            <span class="step-number">02</span>
+
+            <div>
+              <h2>Payment Method</h2>
+              <p>Choose your preferred payment method.</p>
+            </div>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="paymentMethod">Payment Method *</label>
+
+            <select
+              id="paymentMethod"
+              formControlName="paymentMethod">
+
+              <option value="CashOnDelivery">
+                Cash on Delivery
+              </option>
+
+            </select>
+
+            @if (
+              checkoutForm.controls.paymentMethod.touched &&
+              checkoutForm.controls.paymentMethod.invalid
+            ) {
+              <small class="error-text">
+                Please select a payment method.
+              </small>
+            }
+
+          </div>
+
+          <!-- Place Order -->
+          <button
+            type="submit"
+            class="place-order-button"
+            [disabled]="isSubmitting || isLoading">
+
+            @if (isSubmitting) {
+              Placing Order...
+            } @else {
+              Place Order →
+            }
+
+          </button>
+
+        </form>
+
+      </section>
+
+      <!-- Order Summary -->
+      <aside class="checkout-summary">
+
+        <h2>Order Summary</h2>
+
+        <p class="summary-subtitle">
+          Review your selected products.
+        </p>
+
+        <!-- Products -->
+        <div class="summary-items">
+
+          @for (item of cart.items; track item.cartItemId) {
+
+            <div class="summary-item">
+
+              <div class="summary-product-info">
+
+                <h3>{{ item.productName }}</h3>
+
+                <p>SKU: {{ item.sku }}</p>
+
+                <span>
+                  Quantity: {{ item.quantity }}
+                </span>
+
+              </div>
+
+              <strong>
+                {{ item.subTotal | currency:'INR':'symbol':'1.2-2' }}
+              </strong>
+
+            </div>
+
+          }
+
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-row">
+          <span>Total Items</span>
+          <span>{{ totalItems }}</span>
+        </div>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+
+          <span>
+            {{ totalAmount | currency:'INR':'symbol':'1.2-2' }}
+          </span>
+        </div>
+
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span class="free-shipping">Calculated at checkout</span>
+        </div>
+
+        <div class="summary-divider"></div>
+
+        <div class="summary-total">
+          <span>Total Amount</span>
+
+          <strong>
+            {{ totalAmount | currency:'INR':'symbol':'1.2-2' }}
+          </strong>
+        </div>
+
+        <div class="secure-message">
+          <span>✓</span>
+          Secure shopping experience
+        </div>
+
+      </aside>
+
+    </div>
+
+  }
+
+  <!-- Cart Loading Failed -->
+  @if (!isLoading && !cart && !createdOrder && errorMessage) {
+
+    <div class="empty-checkout">
+
+      <h2>Unable to display checkout</h2>
+
+      <p>
+        Please return to your cart and try again.
+      </p>
+
+      <a routerLink="/customer/cart" class="shop-button">
+        Back to Cart
+      </a>
+
+    </div>
+
+  }
+
+</div>

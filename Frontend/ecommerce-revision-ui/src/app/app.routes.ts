@@ -50,6 +50,7 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
 
+      // Admin Dashboard
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -57,6 +58,7 @@ export const routes: Routes = [
             .then(m => m.Dashboard)
       },
 
+      // Manage Categories
       {
         path: 'categories',
         loadComponent: () =>
@@ -64,6 +66,7 @@ export const routes: Routes = [
             .then(m => m.CategoryList)
       },
 
+      // Manage Products
       {
         path: 'products',
         loadComponent: () =>
@@ -86,6 +89,7 @@ export const routes: Routes = [
         pathMatch: 'full'
       },
 
+      // Customer Home
       {
         path: 'home',
         loadComponent: () =>
@@ -99,6 +103,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/cart/components/cart/cart')
             .then(m => m.CartComponent)
+      },
+
+      // Checkout
+      {
+        path: 'checkout',
+        loadComponent: () =>
+          import('./features/checkout/components/checkout/checkout')
+            .then(m => m.CheckoutComponent)
+      },
+
+      // Customer Order History
+      {
+        path: 'orders',
+        loadComponent: () =>
+          import('./features/orders/components/orders/orders')
+            .then(m => m.OrdersComponent)
       }
     ]
   },

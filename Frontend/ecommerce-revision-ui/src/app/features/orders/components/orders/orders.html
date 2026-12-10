@@ -1,0 +1,182 @@
+
+<div class="orders-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">YOUR ACCOUNT</span>
+      <h1>My Orders</h1>
+      <p>Track and manage your Trendora purchases.</p>
+    </div>
+
+    @if (hasOrders) {
+      <div class="order-count">
+        <span>{{ orders.length }}</span>
+        <small>Total Orders</small>
+      </div>
+    }
+  </div>
+
+  <!-- Success Message -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <span>✓</span>
+      {{ successMessage }}
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <span>!</span>
+      {{ errorMessage }}
+
+      <button class="retry-button" (click)="loadOrders()">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Loading -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="spinner"></div>
+      <p>Loading your orders...</p>
+    </div>
+  }
+
+  <!-- Empty Orders -->
+  @if (!isLoading && !errorMessage && !hasOrders) {
+    <div class="empty-orders">
+
+      <div class="empty-icon">📦</div>
+
+      <h2>No Orders Yet</h2>
+
+      <p>
+        You haven't placed any orders yet.
+        Start shopping and your orders will appear here.
+      </p>
+
+      <a routerLink="/products" class="shop-button">
+        Explore Products
+      </a>
+
+    </div>
+  }
+
+  <!-- Orders List -->
+  @if (!isLoading && hasOrders) {
+
+    <div class="orders-list">
+
+      @for (order of orders; track order.orderId) {
+
+        <article class="order-card">
+
+          <!-- Order Header -->
+          <div class="order-card-header">
+
+            <div class="order-reference">
+              <span>ORDER NUMBER</span>
+              <h3>#{{ order.orderId }}</h3>
+
+              <small>
+                Placed on
+                {{ order.orderDate | date:'dd MMM yyyy, hh:mm a' }}
+              </small>
+            </div>
+
+            <span
+              class="status-badge"
+              [ngClass]="getStatusClass(order.orderStatus)">
+              {{ order.orderStatus }}
+            </span>
+
+          </div>
+
+          <!-- Order Products -->
+          <div class="order-products">
+
+            @for (item of order.items; track item.orderItemId) {
+
+              <div class="product-row">
+
+                <div class="product-icon">
+                  📦
+                </div>
+
+                <div class="product-details">
+                  <h4>{{ item.productName }}</h4>
+                  <small>SKU: {{ item.sku }}</small>
+                  <small>Quantity: {{ item.quantity }}</small>
+                </div>
+
+                <div class="product-price">
+                  <span>
+                    {{ item.unitPrice | currency:'INR':'symbol':'1.2-2' }}
+                    each
+                  </span>
+
+                  <strong>
+                    {{ item.subTotal | currency:'INR':'symbol':'1.2-2' }}
+                  </strong>
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+          <!-- Delivery Information -->
+          <div class="delivery-section">
+
+            <div class="delivery-info">
+              <span class="info-label">DELIVERY ADDRESS</span>
+              <p>{{ order.deliveryAddress }}</p>
+            </div>
+
+            <div class="payment-info">
+              <span class="info-label">PAYMENT METHOD</span>
+              <p>{{ order.paymentMethod }}</p>
+              <small>
+                Payment: {{ order.paymentStatus }}
+              </small>
+            </div>
+
+          </div>
+
+          <!-- Order Footer -->
+          <div class="order-footer">
+
+            <div class="total-section">
+              <span>ORDER TOTAL</span>
+
+              <strong>
+                {{ order.totalAmount | currency:'INR':'symbol':'1.2-2' }}
+              </strong>
+            </div>
+
+            @if (canCancel(order)) {
+              <button
+                class="cancel-button"
+                [disabled]="isCancelling"
+                (click)="cancelOrder(order)">
+
+                {{ isCancelling ? 'Cancelling...' : 'Cancel Order' }}
+
+              </button>
+            }
+
+          </div>
+
+        </article>
+
+      }
+
+    </div>
+
+  }
+
+</div>
