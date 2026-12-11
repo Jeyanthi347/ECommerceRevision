@@ -5,6 +5,7 @@
   background: #f4f7fb;
 }
 
+/* Dashboard Header */
 .dashboard-header {
   display: flex;
   justify-content: space-between;
@@ -32,12 +33,13 @@
   font-weight: 600;
 }
 
+/* Welcome Card */
 .welcome-card {
   padding: 30px;
   border-radius: 12px;
   color: white;
   background: linear-gradient(120deg, #12345a, #2878c8);
-  margin-bottom: 30px;
+  margin-bottom: 35px;
 }
 
 .welcome-card h3 {
@@ -51,6 +53,119 @@
   line-height: 1.7;
 }
 
+/* Section Heading */
+.section-heading {
+  margin-bottom: 20px;
+}
+
+.section-heading h3 {
+  color: #12345a;
+  font-weight: 700;
+  font-size: 21px;
+  margin-bottom: 5px;
+}
+
+.section-heading p {
+  color: #777;
+  margin-bottom: 0;
+}
+
+/* Summary Cards */
+.summary-section {
+  margin-bottom: 40px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: white;
+  padding: 24px 20px;
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgba(18, 52, 90, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(18, 52, 90, 0.12);
+}
+
+.summary-icon {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 25px;
+}
+
+.sales-card .summary-icon {
+  background: #e5f5eb;
+  color: #198754;
+}
+
+.orders-card .summary-icon {
+  background: #e8f2fc;
+  color: #2878c8;
+}
+
+.products-card .summary-icon {
+  background: #fff2df;
+  color: #e69520;
+}
+
+.customers-card .summary-icon {
+  background: #f0eafd;
+  color: #7652b5;
+}
+
+.summary-details {
+  min-width: 0;
+}
+
+.summary-details p {
+  color: #777;
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+
+.summary-details h3 {
+  color: #12345a;
+  font-weight: 700;
+  font-size: 24px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Loading */
+.loading-container {
+  text-align: center;
+  padding: 35px;
+  background: white;
+  border-radius: 12px;
+  margin-bottom: 30px;
+}
+
+.loading-container p {
+  color: #777;
+  margin-top: 12px;
+  margin-bottom: 0;
+}
+
+/* Management Cards */
+.management-section {
+  margin-bottom: 30px;
+}
+
 .management-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -62,6 +177,11 @@
   padding: 28px;
   border-radius: 12px;
   box-shadow: 0 5px 20px rgba(18, 52, 90, 0.07);
+  transition: transform 0.2s ease;
+}
+
+.management-card:hover {
+  transform: translateY(-4px);
 }
 
 .card-icon {
@@ -99,11 +219,19 @@
   color: #12345a;
 }
 
+/* Responsive Layout */
+@media (max-width: 1100px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .admin-dashboard {
     padding: 20px;
   }
 
+  .summary-grid,
   .management-grid {
     grid-template-columns: 1fr;
   }

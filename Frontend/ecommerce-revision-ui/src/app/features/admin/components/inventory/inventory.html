@@ -1,0 +1,323 @@
+
+<div class="inventory-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h2>Inventory Management</h2>
+      <p>Monitor product stock and manage inventory levels.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn-refresh"
+      (click)="loadInventory()"
+      [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise"></i>
+      Refresh
+    </button>
+  </div>
+
+  <!-- Success Message -->
+  @if (successMessage()) {
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle-fill"></i>
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger">
+      <i class="bi bi-exclamation-circle-fill"></i>
+      {{ errorMessage() }}
+      <button
+        type="button"
+        class="btn-retry"
+        (click)="loadInventory()">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Inventory Summary Cards -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon products-icon">
+        <i class="bi bi-box-seam"></i>
+      </div>
+      <div>
+        <p>Total Products</p>
+        <h3>{{ totalProducts() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon stock-icon">
+        <i class="bi bi-boxes"></i>
+      </div>
+      <div>
+        <p>Available Stock</p>
+        <h3>{{ totalAvailableStock() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon warning-icon">
+        <i class="bi bi-exclamation-triangle"></i>
+      </div>
+      <div>
+        <p>Low Stock Products</p>
+        <h3>{{ lowStockCount() }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon danger-icon">
+        <i class="bi bi-x-circle"></i>
+      </div>
+      <div>
+        <p>Out of Stock</p>
+        <h3>{{ outOfStockCount() }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Stock Adjustment Form -->
+  <section class="content-card">
+
+    <div class="section-heading">
+      <div>
+        <h3>Adjust Product Stock</h3>
+        <p>Increase or decrease the available quantity.</p>
+      </div>
+      <i class="bi bi-pencil-square heading-icon"></i>
+    </div>
+
+    <form
+      [formGroup]="adjustmentForm"
+      (ngSubmit)="adjustStock()">
+
+      <div class="form-grid">
+
+        <!-- Product Selection -->
+        <div class="form-group">
+          <label for="productId">Select Product</label>
+
+          <select
+            id="productId"
+            class="form-control"
+            formControlName="productId">
+
+            <option [ngValue]="0">Choose a product</option>
+
+            @for (item of inventory(); track item.inventoryId) {
+              <option [ngValue]="item.productId">
+                {{ item.productName }} (Stock: {{ item.availableStock }})
+              </option>
+            }
+
+          </select>
+
+          @if (
+            adjustmentForm.controls.productId.touched &&
+            adjustmentForm.controls.productId.invalid
+          ) {
+            <small class="validation-message">
+              Please select a product.
+            </small>
+          }
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-group">
+          <label for="quantity">Quantity Adjustment</label>
+
+          <input
+            id="quantity"
+            type="number"
+            class="form-control"
+            formControlName="quantity"
+            placeholder="Example: 10 or -5">
+
+          <small class="field-hint">
+            Use a positive number to add stock and a negative number to reduce stock.
+          </small>
+
+          @if (
+            adjustmentForm.controls.quantity.touched &&
+            adjustmentForm.controls.quantity.invalid
+          ) {
+            <small class="validation-message">
+              Enter a valid non-zero whole number.
+            </small>
+          }
+        </div>
+
+        <!-- Reason -->
+        <div class="form-group reason-group">
+          <label for="reason">Reason (Optional)</label>
+
+          <input
+            id="reason"
+            type="text"
+            class="form-control"
+            formControlName="reason"
+            placeholder="Example: New stock received">
+        </div>
+
+      </div>
+
+      <button
+        type="submit"
+        class="btn-adjust"
+        [disabled]="saving() || loading()">
+
+        @if (saving()) {
+          <span class="spinner-border spinner-border-sm me-2"></span>
+          Updating...
+        } @else {
+          <i class="bi bi-check-circle"></i>
+          Update Stock
+        }
+
+      </button>
+
+    </form>
+
+  </section>
+
+  <!-- Inventory List -->
+  <section class="content-card">
+
+    <div class="section-heading inventory-heading">
+      <div>
+        <h3>Inventory List</h3>
+        <p>View and monitor the current stock of your products.</p>
+      </div>
+    </div>
+
+    <!-- Inventory Filters -->
+    <div class="filter-buttons">
+
+      <button
+        type="button"
+        [class.active]="selectedView() === 'all'"
+        (click)="changeView('all')">
+        All Products
+        <span>{{ totalProducts() }}</span>
+      </button>
+
+      <button
+        type="button"
+        [class.active]="selectedView() === 'low'"
+        (click)="changeView('low')">
+        Low Stock
+        <span>{{ lowStockCount() }}</span>
+      </button>
+
+      <button
+        type="button"
+        [class.active]="selectedView() === 'out'"
+        (click)="changeView('out')">
+        Out of Stock
+        <span>{{ outOfStockCount() }}</span>
+      </button>
+
+    </div>
+
+    <!-- Loading -->
+    @if (loading()) {
+      <div class="loading-container">
+        <div class="spinner-border text-primary"></div>
+        <p>Loading inventory...</p>
+      </div>
+    }
+
+    <!-- Inventory Table -->
+    @if (!loading()) {
+
+      @if (filteredInventory().length > 0) {
+
+        <div class="table-responsive">
+
+          <table class="inventory-table">
+
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU</th>
+                <th>Available Stock</th>
+                <th>Reorder Level</th>
+                <th>Stock Status</th>
+                <th>Last Updated</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (item of filteredInventory(); track item.inventoryId) {
+
+                <tr>
+
+                  <td>
+                    <strong>{{ item.productName }}</strong>
+                  </td>
+
+                  <td>{{ item.sku }}</td>
+
+                  <td>
+                    <strong>{{ item.availableStock }}</strong>
+                  </td>
+
+                  <td>{{ item.reorderLevel }}</td>
+
+                  <td>
+
+                    @if (item.isOutOfStock) {
+                      <span class="status-badge out-status">
+                        Out of Stock
+                      </span>
+                    } @else if (item.isLowStock) {
+                      <span class="status-badge low-status">
+                        Low Stock
+                      </span>
+                    } @else {
+                      <span class="status-badge available-status">
+                        Available
+                      </span>
+                    }
+
+                  </td>
+
+                  <td>
+                    {{ item.lastUpdated | date:'dd MMM yyyy, hh:mm a' }}
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      } @else {
+
+        <div class="empty-state">
+          <i class="bi bi-inbox"></i>
+          <h4>No Inventory Records Found</h4>
+          <p>There are no products in this inventory view.</p>
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+</div>

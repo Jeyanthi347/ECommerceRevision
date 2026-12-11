@@ -72,6 +72,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/products/components/product-list/product-list')
             .then(m => m.ProductList)
+      },
+
+      // Inventory Management
+      {
+        path: 'inventory',
+        loadComponent: () =>
+          import('./features/admin/components/inventory/inventory')
+            .then(m => m.InventoryComponent)
       }
     ]
   },

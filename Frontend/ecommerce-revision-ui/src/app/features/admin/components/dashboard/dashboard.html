@@ -1,6 +1,7 @@
 
 <div class="admin-dashboard">
 
+  <!-- Dashboard Header -->
   <div class="dashboard-header">
     <div>
       <h2>Admin Dashboard</h2>
@@ -13,50 +14,168 @@
     </span>
   </div>
 
+  <!-- Welcome Section -->
   <div class="welcome-card">
     <h3>Welcome to Trendora Management</h3>
     <p>
-      Manage your products and categories from one place.
-      Keep your shopping platform organized and up to date.
+      Manage your products, categories, inventory and orders
+      from one place. Monitor your store performance here.
     </p>
   </div>
 
-  <div class="management-grid">
+  <!-- Loading Message -->
+  @if (loading()) {
+    <div class="loading-container">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <p>Loading dashboard statistics...</p>
+    </div>
+  }
 
-    <div class="management-card">
-      <div class="card-icon">
-        <i class="bi bi-grid"></i>
+  <!-- Error Message -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+      <span>{{ errorMessage() }}</span>
+
+      <button
+        class="btn btn-outline-danger btn-sm"
+        type="button"
+        (click)="loadDashboardSummary()">
+        Retry
+      </button>
+    </div>
+  }
+
+  <!-- Dashboard Summary Cards -->
+  @if (summary(); as dashboard) {
+    <section class="summary-section">
+
+      <div class="section-heading">
+        <h3>Store Overview</h3>
+        <p>Your store performance at a glance.</p>
       </div>
 
-      <h4>Category Management</h4>
+      <div class="summary-grid">
 
-      <p>
-        Create, view, update and manage product categories.
-      </p>
+        <!-- Total Sales -->
+        <div class="summary-card sales-card">
+          <div class="summary-icon">
+            <i class="bi bi-currency-rupee"></i>
+          </div>
 
-      <a routerLink="/admin/categories" class="management-link">
-        Manage Categories
-        <i class="bi bi-arrow-right"></i>
-      </a>
+          <div class="summary-details">
+            <p>Total Sales</p>
+            <h3>{{ formattedSales() }}</h3>
+          </div>
+        </div>
+
+        <!-- Total Orders -->
+        <div class="summary-card orders-card">
+          <div class="summary-icon">
+            <i class="bi bi-bag-check"></i>
+          </div>
+
+          <div class="summary-details">
+            <p>Total Orders</p>
+            <h3>{{ dashboard.totalOrders }}</h3>
+          </div>
+        </div>
+
+        <!-- Total Products -->
+        <div class="summary-card products-card">
+          <div class="summary-icon">
+            <i class="bi bi-box-seam"></i>
+          </div>
+
+          <div class="summary-details">
+            <p>Total Products</p>
+            <h3>{{ dashboard.totalProducts }}</h3>
+          </div>
+        </div>
+
+        <!-- Total Customers -->
+        <div class="summary-card customers-card">
+          <div class="summary-icon">
+            <i class="bi bi-people"></i>
+          </div>
+
+          <div class="summary-details">
+            <p>Total Customers</p>
+            <h3>{{ dashboard.totalCustomers }}</h3>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  }
+
+  <!-- Management Section -->
+  <section class="management-section">
+
+    <div class="section-heading">
+      <h3>Management</h3>
+      <p>Manage your store resources.</p>
     </div>
 
-    <div class="management-card">
-      <div class="card-icon">
-        <i class="bi bi-box-seam"></i>
+    <div class="management-grid">
+
+      <!-- Category Management -->
+      <div class="management-card">
+        <div class="card-icon">
+          <i class="bi bi-grid"></i>
+        </div>
+
+        <h4>Category Management</h4>
+
+        <p>
+          Create, view, update and manage product categories.
+        </p>
+
+        <a routerLink="/admin/categories" class="management-link">
+          Manage Categories
+          <i class="bi bi-arrow-right"></i>
+        </a>
       </div>
 
-      <h4>Product Management</h4>
+      <!-- Product Management -->
+      <div class="management-card">
+        <div class="card-icon">
+          <i class="bi bi-box-seam"></i>
+        </div>
 
-      <p>
-        Manage products, prices, stock quantities and details.
-      </p>
+        <h4>Product Management</h4>
 
-      <a routerLink="/admin/products" class="management-link">
-        Manage Products
-        <i class="bi bi-arrow-right"></i>
-      </a>
+        <p>
+          Manage products, prices, stock quantities and details.
+        </p>
+
+        <a routerLink="/admin/products" class="management-link">
+          Manage Products
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
+      <!-- Inventory Management -->
+      <div class="management-card">
+        <div class="card-icon">
+          <i class="bi bi-clipboard-data"></i>
+        </div>
+
+        <h4>Inventory Management</h4>
+
+        <p>
+          Monitor available stock, adjust quantities and
+          identify products that need restocking.
+        </p>
+
+        <a routerLink="/admin/inventory" class="management-link">
+          Manage Inventory
+          <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+
     </div>
-
-  </div>
+  </section>
 
 </div>
