@@ -73,7 +73,7 @@ public class OrderService : IOrderService
 
             decimal totalAmount = 0;
 
-            // Validate products and available stock.
+            // Validate products and inventory stock.
             foreach (var cartItem in cart.CartItems)
             {
                 var product = cartItem.Product;
@@ -90,11 +90,22 @@ public class OrderService : IOrderService
                         "Invalid product quantity.");
                 }
 
-                if (product.StockQuantity < cartItem.Quantity)
+                // Load or create the related Inventory record.
+                var inventory = await GetOrCreateInventoryAsync(product);
+
+                if (product.StockQuantity != inventory.AvailableStock)
+                {
+                    throw new InvalidOperationException(
+                        $"Stock mismatch for {product.ProductName}. " +
+                        "Please contact the administrator.");
+                }
+
+                if (product.StockQuantity < cartItem.Quantity ||
+                    inventory.AvailableStock < cartItem.Quantity)
                 {
                     throw new InvalidOperationException(
                         $"Insufficient stock for {product.ProductName}. " +
-                        $"Available stock: {product.StockQuantity}.");
+                        $"Available stock: {inventory.AvailableStock}.");
                 }
 
                 // Calculate total using current product price.
@@ -115,6 +126,7 @@ public class OrderService : IOrderService
             foreach (var cartItem in cart.CartItems)
             {
                 var product = cartItem.Product;
+                var inventory = product.Inventory;
 
                 var orderItem = new OrderItem
                 {
@@ -126,8 +138,10 @@ public class OrderService : IOrderService
 
                 order.OrderItems.Add(orderItem);
 
-                // Reduce available stock.
+                // Reduce both product and inventory stock.
                 product.StockQuantity -= cartItem.Quantity;
+                inventory.AvailableStock -= cartItem.Quantity;
+                inventory.LastUpdated = DateTime.UtcNow;
             }
 
             // Simulate payment processing.
@@ -163,7 +177,6 @@ public class OrderService : IOrderService
         }
         catch
         {
-            // Roll back all changes if anything fails.
             await transaction.RollbackAsync();
             throw;
         }
@@ -219,10 +232,16 @@ public class OrderService : IOrderService
                     "Only Pending orders can be cancelled.");
             }
 
-            // Restore previously deducted product stock.
+            // Restore both product and inventory stock.
             foreach (var item in order.OrderItems)
             {
-                item.Product.StockQuantity += item.Quantity;
+                var product = item.Product;
+
+                var inventory = await GetOrCreateInventoryAsync(product);
+
+                product.StockQuantity += item.Quantity;
+                inventory.AvailableStock += item.Quantity;
+                inventory.LastUpdated = DateTime.UtcNow;
             }
 
             order.OrderStatus = "Cancelled";
@@ -298,6 +317,34 @@ public class OrderService : IOrderService
         await _orderRepository.SaveChangesAsync();
 
         return MapToDto(order);
+    }
+
+    // Load Inventory for a product.
+    // Create it if it does not exist.
+    private async Task<Inventory> GetOrCreateInventoryAsync(
+        Product product)
+    {
+        await _context.Entry(product)
+            .Reference(product => product.Inventory)
+            .LoadAsync();
+
+        if (product.Inventory == null)
+        {
+            var inventory = new Inventory
+            {
+                ProductId = product.ProductId,
+                Product = product,
+                AvailableStock = product.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdated = DateTime.UtcNow
+            };
+
+            product.Inventory = inventory;
+
+            await _context.Inventories.AddAsync(inventory);
+        }
+
+        return product.Inventory;
     }
 
     // 7. Convert Order entity into response DTO.

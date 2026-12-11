@@ -17,13 +17,13 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load User Secrets
+// Load User Secrets.
 builder.Configuration.AddUserSecrets<Program>(optional: true);
 
-// Controllers
+// Controllers.
 builder.Services.AddControllers();
 
-// Swagger configuration
+// Swagger configuration.
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -35,7 +35,7 @@ builder.Services.AddSwaggerGen(options =>
         Description = "ECommerce API for Trendora"
     });
 
-    // JWT Authentication definition
+    // JWT Authentication definition.
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -46,7 +46,7 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Enter your JWT token."
     });
 
-    // JWT Security Requirement
+    // JWT Security Requirement.
     options.AddSecurityRequirement(document =>
         new OpenApiSecurityRequirement
         {
@@ -54,19 +54,19 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
-// Database connection
+// Database connection.
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
-// Identity configuration
+// Identity configuration.
 builder.Services.AddIdentity<User, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-// JWT configuration
+// JWT configuration.
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var key = Encoding.UTF8.GetBytes(
@@ -98,10 +98,10 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// Authorization
+// Authorization.
 builder.Services.AddAuthorization();
 
-// CORS configuration
+// CORS configuration.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularApp", policy =>
@@ -115,29 +115,37 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Repository registrations
+// Repository registrations.
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 
-// Service registrations
+// Dashboard repository registration.
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+
+// Service registrations.
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+
+// Dashboard service registration.
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 var app = builder.Build();
 
-// Seed roles and admin account
+// Seed roles and admin account.
 await RoleSeeder.SeedRolesAsync(app.Services);
 
 await AdminSeeder.SeedAdminAsync(
     app.Services,
     app.Configuration);
 
-// HTTP request pipeline
+// HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

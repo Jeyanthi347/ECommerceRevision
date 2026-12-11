@@ -5,10 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ECommerceRevision_API.Data;
 
-public class ApplicationDbContext : IdentityDbContext<User>
+public class ApplicationDbContext :
+    IdentityDbContext<User>
 {
     public ApplicationDbContext(
-        DbContextOptions<ApplicationDbContext> options) : base(options)
+        DbContextOptions<ApplicationDbContext> options)
+        : base(options)
     {
     }
 
@@ -18,23 +20,28 @@ public class ApplicationDbContext : IdentityDbContext<User>
     // Product
     public DbSet<Product> Products { get; set; }
 
-    // Shopping Cart
+    // Inventory
+    public DbSet<Inventory> Inventories { get; set; }
+
+    // Cart
     public DbSet<Cart> Carts { get; set; }
 
     public DbSet<CartItem> CartItems { get; set; }
 
-    // Order Management
+    // Orders
     public DbSet<Order> Orders { get; set; }
 
     public DbSet<OrderItem> OrderItems { get; set; }
 
+    // Payments
     public DbSet<Payment> Payments { get; set; }
 
-    protected override void OnModelCreating(ModelBuilder builder)
+    protected override void OnModelCreating(
+        ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-        // Apply all entity configurations
+        // Automatically apply all entity configurations.
         builder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
     }

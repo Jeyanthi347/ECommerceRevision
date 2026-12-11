@@ -17,7 +17,7 @@ namespace ECommerceRevision_API.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -101,6 +101,43 @@ namespace ECommerceRevision_API.Migrations
                         .IsUnique();
 
                     b.ToTable("Categories");
+                });
+
+            modelBuilder.Entity("ECommerceRevision_API.Models.Inventory", b =>
+                {
+                    b.Property<int>("InventoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryId"));
+
+                    b.Property<int>("AvailableStock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("LastUpdated")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReorderLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(5);
+
+                    b.HasKey("InventoryId");
+
+                    b.HasIndex("ProductId")
+                        .IsUnique();
+
+                    b.ToTable("Inventories", t =>
+                        {
+                            t.HasCheckConstraint("CK_Inventories_AvailableStock", "[AvailableStock] >= 0");
+
+                            t.HasCheckConstraint("CK_Inventories_ReorderLevel", "[ReorderLevel] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("ECommerceRevision_API.Models.Order", b =>
@@ -497,6 +534,17 @@ namespace ECommerceRevision_API.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("ECommerceRevision_API.Models.Inventory", b =>
+                {
+                    b.HasOne("ECommerceRevision_API.Models.Product", "Product")
+                        .WithOne("Inventory")
+                        .HasForeignKey("ECommerceRevision_API.Models.Inventory", "ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("ECommerceRevision_API.Models.Order", b =>
                 {
                     b.HasOne("ECommerceRevision_API.Models.User", "User")
@@ -615,6 +663,12 @@ namespace ECommerceRevision_API.Migrations
                     b.Navigation("OrderItems");
 
                     b.Navigation("Payment");
+                });
+
+            modelBuilder.Entity("ECommerceRevision_API.Models.Product", b =>
+                {
+                    b.Navigation("Inventory")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

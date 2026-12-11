@@ -79,36 +79,55 @@ public class ProductService : IProductService
         };
     }
 
-    // Create a product.
+    // Create a product and its Inventory record.
     public async Task<ProductResponseDto> CreateAsync(
         CreateProductDto dto)
     {
+        // Check whether the category exists.
         bool categoryExists =
             await _productRepository.CategoryExistsAsync(dto.CategoryId);
 
         if (!categoryExists)
+        {
             throw new InvalidOperationException(
                 "The selected category does not exist.");
+        }
 
+        // Check duplicate SKU.
         var existingProduct =
             await _productRepository.GetBySkuAsync(dto.SKU);
 
         if (existingProduct != null)
+        {
             throw new InvalidOperationException(
                 "A product with this SKU already exists.");
+        }
 
+        // Create Product.
         var product = new Product
         {
             ProductName = dto.ProductName.Trim(),
             Description = dto.Description,
             SKU = dto.SKU.Trim(),
             Price = dto.Price,
+
+            // Keep existing stock property synchronized.
             StockQuantity = dto.StockQuantity,
+
             CategoryId = dto.CategoryId,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+
+            // Automatically create Inventory.
+            Inventory = new Inventory
+            {
+                AvailableStock = dto.StockQuantity,
+                ReorderLevel = 5,
+                LastUpdated = DateTime.UtcNow
+            }
         };
 
+        // Save Product and Inventory together.
         await _productRepository.AddAsync(product);
         await _productRepository.SaveChangesAsync();
 
@@ -118,7 +137,7 @@ public class ProductService : IProductService
         return MapToResponseDto(createdProduct!);
     }
 
-    // Update a product.
+    // Update a product and synchronize Inventory.
     public async Task<ProductResponseDto?> UpdateAsync(
         int id,
         UpdateProductDto dto)
@@ -128,13 +147,17 @@ public class ProductService : IProductService
         if (product == null)
             return null;
 
+        // Check whether the category exists.
         bool categoryExists =
             await _productRepository.CategoryExistsAsync(dto.CategoryId);
 
         if (!categoryExists)
+        {
             throw new InvalidOperationException(
                 "The selected category does not exist.");
+        }
 
+        // Check duplicate SKU.
         var existingProduct =
             await _productRepository.GetBySkuAsync(dto.SKU);
 
@@ -145,6 +168,7 @@ public class ProductService : IProductService
                 "A product with this SKU already exists.");
         }
 
+        // Update Product properties.
         product.ProductName = dto.ProductName.Trim();
         product.Description = dto.Description;
         product.SKU = dto.SKU.Trim();
@@ -152,6 +176,22 @@ public class ProductService : IProductService
         product.StockQuantity = dto.StockQuantity;
         product.CategoryId = dto.CategoryId;
         product.IsActive = dto.IsActive;
+
+        // Ensure an Inventory record exists.
+        // This also supports existing tests or older records
+        // where Inventory may not have been loaded.
+        if (product.Inventory == null)
+        {
+            product.Inventory = new Inventory
+            {
+                ProductId = product.ProductId,
+                ReorderLevel = 5
+            };
+        }
+
+        // Synchronize Inventory stock.
+        product.Inventory.AvailableStock = dto.StockQuantity;
+        product.Inventory.LastUpdated = DateTime.UtcNow;
 
         await _productRepository.UpdateAsync(product);
         await _productRepository.SaveChangesAsync();

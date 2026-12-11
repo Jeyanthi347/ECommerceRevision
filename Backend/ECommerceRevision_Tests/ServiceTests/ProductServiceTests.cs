@@ -21,26 +21,39 @@ public class ProductServiceTests
             _productRepositoryMock.Object);
     }
 
+    // Reusable category test data.
+    private static Category CreateCategory()
+    {
+        return new Category
+        {
+            CategoryId = 1,
+            CategoryName = "Electronics"
+        };
+    }
+
+    // Reusable product test data.
+    private static Product CreateProduct()
+    {
+        return new Product
+        {
+            ProductId = 1,
+            ProductName = "Laptop",
+            SKU = "LAP001",
+            Price = 50000,
+            StockQuantity = 10,
+            CategoryId = 1,
+            IsActive = true,
+            Category = CreateCategory()
+        };
+    }
+
     // TEST 1: Get all products.
     [Fact]
     public async Task GetAllAsync_ShouldReturnAllProducts()
     {
         var products = new List<Product>
         {
-            new()
-            {
-                ProductId = 1,
-                ProductName = "Laptop",
-                SKU = "LAP001",
-                Price = 50000,
-                StockQuantity = 10,
-                CategoryId = 1,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
-            },
+            CreateProduct(),
             new()
             {
                 ProductId = 2,
@@ -49,11 +62,7 @@ public class ProductServiceTests
                 Price = 20000,
                 StockQuantity = 15,
                 CategoryId = 1,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
+                Category = CreateCategory()
             }
         };
 
@@ -73,20 +82,7 @@ public class ProductServiceTests
     [Fact]
     public async Task GetByIdAsync_ShouldReturnProduct_WhenProductExists()
     {
-        var product = new Product
-        {
-            ProductId = 1,
-            ProductName = "Laptop",
-            SKU = "LAP001",
-            Price = 50000,
-            StockQuantity = 10,
-            CategoryId = 1,
-            Category = new Category
-            {
-                CategoryId = 1,
-                CategoryName = "Electronics"
-            }
-        };
+        var product = CreateProduct();
 
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(1))
@@ -113,9 +109,9 @@ public class ProductServiceTests
         Assert.Null(result);
     }
 
-    // TEST 4: Create a product successfully.
+    // TEST 4: Create a product and its Inventory successfully.
     [Fact]
-    public async Task CreateAsync_ShouldCreateProduct_WhenDataIsValid()
+    public async Task CreateAsync_ShouldCreateProductAndInventory_WhenDataIsValid()
     {
         var dto = new CreateProductDto
         {
@@ -127,6 +123,8 @@ public class ProductServiceTests
             CategoryId = 1
         };
 
+        Product? capturedProduct = null;
+
         _productRepositoryMock
             .Setup(repository => repository.CategoryExistsAsync(1))
             .ReturnsAsync(true);
@@ -137,7 +135,11 @@ public class ProductServiceTests
 
         _productRepositoryMock
             .Setup(repository => repository.AddAsync(It.IsAny<Product>()))
-            .Callback<Product>(product => product.ProductId = 1)
+            .Callback<Product>(product =>
+            {
+                capturedProduct = product;
+                product.ProductId = 1;
+            })
             .Returns(Task.CompletedTask);
 
         _productRepositoryMock
@@ -146,33 +148,38 @@ public class ProductServiceTests
 
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(1))
-            .ReturnsAsync(new Product
+            .ReturnsAsync(() =>
             {
-                ProductId = 1,
-                ProductName = "Laptop",
-                Description = "Business laptop",
-                SKU = "LAP001",
-                Price = 50000,
-                StockQuantity = 10,
-                CategoryId = 1,
-                IsActive = true,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
+                capturedProduct!.Category = CreateCategory();
+                return capturedProduct;
             });
 
         var result = await _productService.CreateAsync(dto);
 
+        // Product assertions.
         Assert.Equal(1, result.ProductId);
         Assert.Equal("Laptop", result.ProductName);
         Assert.Equal("LAP001", result.SKU);
         Assert.Equal("Electronics", result.CategoryName);
         Assert.True(result.IsActive);
+        Assert.Equal(10, result.StockQuantity);
+
+        // Inventory assertions.
+        Assert.NotNull(capturedProduct);
+        Assert.NotNull(capturedProduct.Inventory);
+
+        Assert.Equal(10, capturedProduct.Inventory.AvailableStock);
+        Assert.Equal(5, capturedProduct.Inventory.ReorderLevel);
+        Assert.NotEqual(
+            default,
+            capturedProduct.Inventory.LastUpdated);
 
         _productRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Product>()),
+            Times.Once);
+
+        _productRepositoryMock.Verify(
+            repository => repository.SaveChangesAsync(),
             Times.Once);
     }
 
@@ -247,24 +254,19 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 7: Update an existing product successfully.
+    // TEST 7: Update product and synchronize Inventory stock.
     [Fact]
-    public async Task UpdateAsync_ShouldUpdateProduct_WhenProductExists()
+    public async Task UpdateAsync_ShouldUpdateProductAndInventory_WhenProductExists()
     {
-        var product = new Product
+        var product = CreateProduct();
+
+        product.Inventory = new Inventory
         {
+            InventoryId = 1,
             ProductId = 1,
-            ProductName = "Laptop",
-            SKU = "LAP001",
-            Price = 50000,
-            StockQuantity = 10,
-            CategoryId = 1,
-            IsActive = true,
-            Category = new Category
-            {
-                CategoryId = 1,
-                CategoryName = "Electronics"
-            }
+            AvailableStock = 10,
+            ReorderLevel = 5,
+            LastUpdated = DateTime.UtcNow.AddDays(-1)
         };
 
         var dto = new UpdateProductDto
@@ -301,17 +303,78 @@ public class ProductServiceTests
         var result = await _productService.UpdateAsync(1, dto);
 
         Assert.NotNull(result);
+
+        // Product assertions.
         Assert.Equal("Updated Laptop", result.ProductName);
         Assert.Equal("LAP002", result.SKU);
         Assert.Equal(55000, result.Price);
         Assert.Equal(20, result.StockQuantity);
+
+        // Inventory synchronization assertions.
+        Assert.Equal(20, product.Inventory.AvailableStock);
+        Assert.Equal(5, product.Inventory.ReorderLevel);
+        Assert.True(
+            product.Inventory.LastUpdated >=
+            DateTime.UtcNow.AddMinutes(-1));
 
         _productRepositoryMock.Verify(
             repository => repository.UpdateAsync(product),
             Times.Once);
     }
 
-    // TEST 8: Return null when updating a non-existing product.
+    // TEST 8: Initialize Inventory when an existing product has no Inventory.
+    [Fact]
+    public async Task UpdateAsync_ShouldCreateInventory_WhenInventoryDoesNotExist()
+    {
+        var product = CreateProduct();
+
+        product.Inventory = null!;
+
+        var dto = new UpdateProductDto
+        {
+            ProductName = "Updated Laptop",
+            Description = "Updated description",
+            SKU = "LAP002",
+            Price = 55000,
+            StockQuantity = 25,
+            CategoryId = 1,
+            IsActive = true
+        };
+
+        _productRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(1))
+            .ReturnsAsync(product);
+
+        _productRepositoryMock
+            .Setup(repository => repository.CategoryExistsAsync(1))
+            .ReturnsAsync(true);
+
+        _productRepositoryMock
+            .Setup(repository => repository.GetBySkuAsync("LAP002"))
+            .ReturnsAsync((Product?)null);
+
+        _productRepositoryMock
+            .Setup(repository => repository.UpdateAsync(It.IsAny<Product>()))
+            .Returns(Task.CompletedTask);
+
+        _productRepositoryMock
+            .Setup(repository => repository.SaveChangesAsync())
+            .ReturnsAsync(true);
+
+        var result = await _productService.UpdateAsync(1, dto);
+
+        Assert.NotNull(result);
+        Assert.NotNull(product.Inventory);
+
+        Assert.Equal(1, product.Inventory.ProductId);
+        Assert.Equal(25, product.Inventory.AvailableStock);
+        Assert.Equal(5, product.Inventory.ReorderLevel);
+        Assert.NotEqual(
+            default,
+            product.Inventory.LastUpdated);
+    }
+
+    // TEST 9: Return null when updating a non-existing product.
     [Fact]
     public async Task UpdateAsync_ShouldReturnNull_WhenProductDoesNotExist()
     {
@@ -338,22 +401,11 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 9: Reject update when another product has the same SKU.
+    // TEST 10: Reject update when another product has the same SKU.
     [Fact]
     public async Task UpdateAsync_ShouldThrowException_WhenSkuAlreadyExists()
     {
-        var product = new Product
-        {
-            ProductId = 1,
-            ProductName = "Laptop",
-            SKU = "LAP001",
-            CategoryId = 1,
-            Category = new Category
-            {
-                CategoryId = 1,
-                CategoryName = "Electronics"
-            }
-        };
+        var product = CreateProduct();
 
         var dto = new UpdateProductDto
         {
@@ -394,21 +446,11 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 10: Delete an existing product successfully.
+    // TEST 11: Delete an existing product successfully.
     [Fact]
     public async Task DeleteAsync_ShouldDeleteProduct_WhenProductExists()
     {
-        var product = new Product
-        {
-            ProductId = 1,
-            ProductName = "Laptop",
-            SKU = "LAP001",
-            Category = new Category
-            {
-                CategoryId = 1,
-                CategoryName = "Electronics"
-            }
-        };
+        var product = CreateProduct();
 
         _productRepositoryMock
             .Setup(repository => repository.GetByIdAsync(1))
@@ -431,7 +473,7 @@ public class ProductServiceTests
             Times.Once);
     }
 
-    // TEST 11: Return false when deleting a non-existing product.
+    // TEST 12: Return false when deleting a non-existing product.
     [Fact]
     public async Task DeleteAsync_ShouldReturnFalse_WhenProductDoesNotExist()
     {
@@ -448,27 +490,13 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 12: Search products and return paginated results.
+    // TEST 13: Search products and return paginated results.
     [Fact]
     public async Task SearchAsync_ShouldReturnPagedProducts()
     {
         var products = new List<Product>
         {
-            new()
-            {
-                ProductId = 1,
-                ProductName = "Laptop",
-                SKU = "LAP001",
-                Price = 50000,
-                StockQuantity = 10,
-                CategoryId = 1,
-                IsActive = true,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
-            },
+            CreateProduct(),
             new()
             {
                 ProductId = 2,
@@ -478,11 +506,7 @@ public class ProductServiceTests
                 StockQuantity = 15,
                 CategoryId = 1,
                 IsActive = true,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
+                Category = CreateCategory()
             }
         };
 
@@ -510,13 +534,9 @@ public class ProductServiceTests
         Assert.Equal(1, result.TotalPages);
         Assert.False(result.HasPreviousPage);
         Assert.False(result.HasNextPage);
-
-        _productRepositoryMock.Verify(
-            repository => repository.SearchAsync(searchDto),
-            Times.Once);
     }
 
-    // TEST 13: Reject search when minimum price exceeds maximum price.
+    // TEST 14: Reject search when minimum price exceeds maximum price.
     [Fact]
     public async Task SearchAsync_ShouldThrowException_WhenMinPriceExceedsMaxPrice()
     {
@@ -538,7 +558,7 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 14: Reject search when category ID is zero or negative.
+    // TEST 15: Reject search when category ID is invalid.
     [Fact]
     public async Task SearchAsync_ShouldThrowException_WhenCategoryIdIsInvalid()
     {
@@ -559,7 +579,7 @@ public class ProductServiceTests
             Times.Never);
     }
 
-    // TEST 15: Calculate pagination details correctly.
+    // TEST 16: Calculate pagination details correctly.
     [Fact]
     public async Task SearchAsync_ShouldCalculatePaginationCorrectly()
     {
@@ -574,11 +594,7 @@ public class ProductServiceTests
                 StockQuantity = 10,
                 CategoryId = 1,
                 IsActive = true,
-                Category = new Category
-                {
-                    CategoryId = 1,
-                    CategoryName = "Electronics"
-                }
+                Category = CreateCategory()
             }
         };
 

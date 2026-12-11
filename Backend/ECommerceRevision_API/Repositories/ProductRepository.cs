@@ -16,6 +16,7 @@ public class ProductRepository : IProductRepository
         _context = context;
     }
 
+    // Get all products.
     public async Task<List<Product>> GetAllAsync()
     {
         return await _context.Products
@@ -24,98 +25,106 @@ public class ProductRepository : IProductRepository
             .ToListAsync();
     }
 
+    // Get a product by ID.
+    // Include Inventory for stock synchronization.
     public async Task<Product?> GetByIdAsync(int id)
     {
         return await _context.Products
             .Include(product => product.Category)
-            .FirstOrDefaultAsync(product => product.ProductId == id);
+            .Include(product => product.Inventory)
+            .FirstOrDefaultAsync(
+                product => product.ProductId == id);
     }
 
+    // Get a product by SKU.
     public async Task<Product?> GetBySkuAsync(string sku)
     {
         return await _context.Products
             .AsNoTracking()
-            .FirstOrDefaultAsync(product => product.SKU == sku);
+            .FirstOrDefaultAsync(
+                product => product.SKU == sku);
     }
 
+    // Check whether a category exists.
     public async Task<bool> CategoryExistsAsync(int categoryId)
     {
         return await _context.Categories
             .AnyAsync(category => category.CategoryId == categoryId);
     }
 
-    public async Task<(List<Product> Products, int TotalRecords)> SearchAsync(
-        ProductSearchDto searchDto)
+    // Search, filter, sort and paginate active products.
+    public async Task<(List<Product> Products, int TotalRecords)>
+        SearchAsync(ProductSearchDto searchDto)
     {
-        IQueryable<Product> query = _context.Products
-            .Where(product => product.IsActive);
+        // Only active products should appear in customer search.
+        var query = _context.Products
+            .Where(product => product.IsActive)
+            .Include(product => product.Category)
+            .AsNoTracking()
+            .AsQueryable();
 
-        // Search by product name or SKU.
+        // Search by product name, SKU or description.
         if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
         {
-            string searchTerm = $"%{searchDto.SearchTerm.Trim()}%";
+            string searchTerm = searchDto.SearchTerm.Trim();
 
             query = query.Where(product =>
-                EF.Functions.Like(product.ProductName, searchTerm) ||
-                EF.Functions.Like(product.SKU, searchTerm));
+                product.ProductName.Contains(searchTerm) ||
+                product.SKU.Contains(searchTerm) ||
+                (product.Description != null &&
+                 product.Description.Contains(searchTerm)));
         }
 
-        // Category filter.
+        // Filter by category.
         if (searchDto.CategoryId.HasValue)
         {
             query = query.Where(product =>
                 product.CategoryId == searchDto.CategoryId.Value);
         }
 
-        // Minimum price filter.
+        // Filter by minimum price.
         if (searchDto.MinPrice.HasValue)
         {
             query = query.Where(product =>
                 product.Price >= searchDto.MinPrice.Value);
         }
 
-        // Maximum price filter.
+        // Filter by maximum price.
         if (searchDto.MaxPrice.HasValue)
         {
             query = query.Where(product =>
                 product.Price <= searchDto.MaxPrice.Value);
         }
 
-        // Count matching products before pagination.
+        // Count matching records before pagination.
         int totalRecords = await query.CountAsync();
 
-        bool descending = string.Equals(
-            searchDto.SortOrder,
-            "desc",
-            StringComparison.OrdinalIgnoreCase);
+        // Sorting.
+        string sortBy = searchDto.SortBy?.ToLower() ?? "productname";
+        string sortOrder = searchDto.SortOrder?.ToLower() ?? "asc";
 
-        // Apply sorting.
-        IOrderedQueryable<Product> orderedQuery =
-            searchDto.SortBy?.Trim().ToLowerInvariant() switch
-            {
-                "name" => descending
-                    ? query.OrderByDescending(product => product.ProductName)
-                    : query.OrderBy(product => product.ProductName),
+        query = sortBy switch
+        {
+            "price" => sortOrder == "desc"
+                ? query.OrderByDescending(product => product.Price)
+                : query.OrderBy(product => product.Price),
 
-                "price" => descending
-                    ? query.OrderByDescending(product => product.Price)
-                    : query.OrderBy(product => product.Price),
+            "createdat" => sortOrder == "desc"
+                ? query.OrderByDescending(product => product.CreatedAt)
+                : query.OrderBy(product => product.CreatedAt),
 
-                _ => query.OrderBy(product => product.ProductId)
-            };
+            "name" or "productname" => sortOrder == "desc"
+                ? query.OrderByDescending(product => product.ProductName)
+                : query.OrderBy(product => product.ProductName),
 
-        // Secondary sorting for consistent pagination.
-        orderedQuery = orderedQuery.ThenBy(
-            product => product.ProductId);
+            _ => query.OrderBy(product => product.ProductName)
+        };
 
-        // Validate pagination.
+        // Pagination.
         int pageNumber = Math.Max(1, searchDto.PageNumber);
         int pageSize = Math.Clamp(searchDto.PageSize, 1, 100);
 
-        // Retrieve the requested page.
-        var products = await orderedQuery
-            .Include(product => product.Category)
-            .AsNoTracking()
+        var products = await query
             .Skip((pageNumber - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -123,23 +132,29 @@ public class ProductRepository : IProductRepository
         return (products, totalRecords);
     }
 
+    // Add a product.
     public async Task AddAsync(Product product)
     {
         await _context.Products.AddAsync(product);
     }
 
+    // Update a product.
     public Task UpdateAsync(Product product)
     {
         _context.Products.Update(product);
+
         return Task.CompletedTask;
     }
 
+    // Delete a product.
     public Task DeleteAsync(Product product)
     {
         _context.Products.Remove(product);
+
         return Task.CompletedTask;
     }
 
+    // Save changes.
     public async Task<bool> SaveChangesAsync()
     {
         return await _context.SaveChangesAsync() > 0;
