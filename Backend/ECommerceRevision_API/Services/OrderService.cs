@@ -4,7 +4,9 @@ using ECommerceRevision_API.DTOs.Order;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services.Interfaces;
+
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ECommerceRevision_API.Services;
 
@@ -12,13 +14,16 @@ public class OrderService : IOrderService
 {
     private readonly IOrderRepository _orderRepository;
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<OrderService> _logger;
 
     public OrderService(
         IOrderRepository orderRepository,
-        ApplicationDbContext context)
+        ApplicationDbContext context,
+        ILogger<OrderService> logger)
     {
         _orderRepository = orderRepository;
         _context = context;
+        _logger = logger;
     }
 
     // 1. Checkout: Convert cart items into an order.
@@ -26,6 +31,9 @@ public class OrderService : IOrderService
         string userId,
         CheckoutRequestDto dto)
     {
+        _logger.LogInformation(
+            "Checkout started.");
+
         if (string.IsNullOrWhiteSpace(dto.DeliveryAddress))
         {
             throw new InvalidOperationException(
@@ -173,11 +181,21 @@ public class OrderService : IOrderService
             // Commit transaction.
             await transaction.CommitAsync();
 
+            _logger.LogInformation(
+                "Checkout completed successfully. OrderId: {OrderId}, TotalAmount: {TotalAmount}",
+                order.OrderId,
+                totalAmount);
+
             return MapToDto(order);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger.LogError(
+                exception,
+                "Checkout failed. Database transaction will be rolled back.");
+
             await transaction.RollbackAsync();
+
             throw;
         }
     }
@@ -212,6 +230,10 @@ public class OrderService : IOrderService
         string userId,
         int orderId)
     {
+        _logger.LogInformation(
+            "Order cancellation started. OrderId: {OrderId}",
+            orderId);
+
         await using var transaction =
             await _context.Database.BeginTransactionAsync();
 
@@ -222,6 +244,10 @@ public class OrderService : IOrderService
             // Check order ownership.
             if (order == null || order.UserId != userId)
             {
+                _logger.LogWarning(
+                    "Order cancellation rejected because the order was not found or did not belong to the customer. OrderId: {OrderId}",
+                    orderId);
+
                 return null;
             }
 
@@ -259,11 +285,21 @@ public class OrderService : IOrderService
 
             await transaction.CommitAsync();
 
+            _logger.LogInformation(
+                "Order cancelled successfully and stock restored. OrderId: {OrderId}",
+                orderId);
+
             return MapToDto(order);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger.LogError(
+                exception,
+                "Order cancellation failed. OrderId: {OrderId}. Database transaction will be rolled back.",
+                orderId);
+
             await transaction.RollbackAsync();
+
             throw;
         }
     }
@@ -312,9 +348,17 @@ public class OrderService : IOrderService
                 $"{order.OrderStatus} to {newStatus}.");
         }
 
+        string previousStatus = order.OrderStatus;
+
         order.OrderStatus = newStatus;
 
         await _orderRepository.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Order status updated. OrderId: {OrderId}, PreviousStatus: {PreviousStatus}, NewStatus: {NewStatus}",
+            orderId,
+            previousStatus,
+            newStatus);
 
         return MapToDto(order);
     }

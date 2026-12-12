@@ -1,7 +1,7 @@
-
 using ECommerceRevision_API.DTOs.Dashboard;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -18,7 +18,8 @@ public class DashboardServiceTests
         _dashboardRepositoryMock = new Mock<IDashboardRepository>();
 
         _dashboardService = new DashboardService(
-            _dashboardRepositoryMock.Object);
+            _dashboardRepositoryMock.Object,
+            NullLogger<DashboardService>.Instance);
     }
 
     // Test 1: Retrieve dashboard summary.

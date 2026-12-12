@@ -3,33 +3,62 @@ using ECommerceRevision_API.DTOs.Product;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace ECommerceRevision_API.Services;
 
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
+    private readonly ILogger<ProductService> _logger;
 
-    public ProductService(IProductRepository productRepository)
+    public ProductService(
+        IProductRepository productRepository,
+        ILogger<ProductService> logger)
     {
         _productRepository = productRepository;
+        _logger = logger;
     }
 
     // Get all products.
     public async Task<List<ProductResponseDto>> GetAllAsync()
     {
+        _logger.LogInformation("Retrieving all products.");
+
         var products = await _productRepository.GetAllAsync();
 
-        return products.Select(MapToResponseDto).ToList();
+        var result = products
+            .Select(MapToResponseDto)
+            .ToList();
+
+        _logger.LogInformation(
+            "Retrieved {Count} products.",
+            result.Count);
+
+        return result;
     }
 
     // Get a product by ID.
     public async Task<ProductResponseDto?> GetByIdAsync(int id)
     {
+        _logger.LogInformation(
+            "Retrieving product with ID {ProductId}.",
+            id);
+
         var product = await _productRepository.GetByIdAsync(id);
 
         if (product == null)
+        {
+            _logger.LogWarning(
+                "Product with ID {ProductId} was not found.",
+                id);
+
             return null;
+        }
+
+        _logger.LogInformation(
+            "Product with ID {ProductId} retrieved successfully.",
+            id);
 
         return MapToResponseDto(product);
     }
@@ -38,11 +67,20 @@ public class ProductService : IProductService
     public async Task<ProductPagedResponseDto> SearchAsync(
         ProductSearchDto searchDto)
     {
+        _logger.LogInformation(
+            "Searching products. CategoryId: {CategoryId}, Page: {PageNumber}, PageSize: {PageSize}.",
+            searchDto.CategoryId,
+            searchDto.PageNumber,
+            searchDto.PageSize);
+
         // Validate price range.
         if (searchDto.MinPrice.HasValue &&
             searchDto.MaxPrice.HasValue &&
             searchDto.MinPrice > searchDto.MaxPrice)
         {
+            _logger.LogWarning(
+                "Product search rejected because minimum price exceeds maximum price.");
+
             throw new ArgumentException(
                 "Minimum price cannot be greater than maximum price.");
         }
@@ -51,6 +89,10 @@ public class ProductService : IProductService
         if (searchDto.CategoryId.HasValue &&
             searchDto.CategoryId.Value <= 0)
         {
+            _logger.LogWarning(
+                "Product search rejected because category ID {CategoryId} is invalid.",
+                searchDto.CategoryId);
+
             throw new ArgumentException(
                 "Category ID must be greater than zero.");
         }
@@ -64,7 +106,7 @@ public class ProductService : IProductService
         int totalPages = (int)Math.Ceiling(
             result.TotalRecords / (double)pageSize);
 
-        return new ProductPagedResponseDto
+        var response = new ProductPagedResponseDto
         {
             Products = result.Products
                 .Select(MapToResponseDto)
@@ -77,18 +119,33 @@ public class ProductService : IProductService
             HasPreviousPage = pageNumber > 1,
             HasNextPage = pageNumber < totalPages
         };
+
+        _logger.LogInformation(
+            "Product search completed. Total records: {TotalRecords}, Total pages: {TotalPages}.",
+            response.TotalRecords,
+            response.TotalPages);
+
+        return response;
     }
 
     // Create a product and its Inventory record.
     public async Task<ProductResponseDto> CreateAsync(
         CreateProductDto dto)
     {
+        _logger.LogInformation(
+            "Creating product with SKU {SKU}.",
+            dto.SKU);
+
         // Check whether the category exists.
         bool categoryExists =
             await _productRepository.CategoryExistsAsync(dto.CategoryId);
 
         if (!categoryExists)
         {
+            _logger.LogWarning(
+                "Product creation rejected. Category {CategoryId} does not exist.",
+                dto.CategoryId);
+
             throw new InvalidOperationException(
                 "The selected category does not exist.");
         }
@@ -99,6 +156,10 @@ public class ProductService : IProductService
 
         if (existingProduct != null)
         {
+            _logger.LogWarning(
+                "Product creation rejected because SKU {SKU} already exists.",
+                dto.SKU);
+
             throw new InvalidOperationException(
                 "A product with this SKU already exists.");
         }
@@ -134,6 +195,10 @@ public class ProductService : IProductService
         var createdProduct =
             await _productRepository.GetByIdAsync(product.ProductId);
 
+        _logger.LogInformation(
+            "Product created successfully with ID {ProductId}.",
+            product.ProductId);
+
         return MapToResponseDto(createdProduct!);
     }
 
@@ -142,10 +207,20 @@ public class ProductService : IProductService
         int id,
         UpdateProductDto dto)
     {
+        _logger.LogInformation(
+            "Updating product with ID {ProductId}.",
+            id);
+
         var product = await _productRepository.GetByIdAsync(id);
 
         if (product == null)
+        {
+            _logger.LogWarning(
+                "Cannot update product. Product ID {ProductId} was not found.",
+                id);
+
             return null;
+        }
 
         // Check whether the category exists.
         bool categoryExists =
@@ -153,6 +228,10 @@ public class ProductService : IProductService
 
         if (!categoryExists)
         {
+            _logger.LogWarning(
+                "Product update rejected. Category {CategoryId} does not exist.",
+                dto.CategoryId);
+
             throw new InvalidOperationException(
                 "The selected category does not exist.");
         }
@@ -164,6 +243,10 @@ public class ProductService : IProductService
         if (existingProduct != null &&
             existingProduct.ProductId != id)
         {
+            _logger.LogWarning(
+                "Product update rejected because SKU {SKU} belongs to another product.",
+                dto.SKU);
+
             throw new InvalidOperationException(
                 "A product with this SKU already exists.");
         }
@@ -178,8 +261,6 @@ public class ProductService : IProductService
         product.IsActive = dto.IsActive;
 
         // Ensure an Inventory record exists.
-        // This also supports existing tests or older records
-        // where Inventory may not have been loaded.
         if (product.Inventory == null)
         {
             product.Inventory = new Inventory
@@ -196,20 +277,50 @@ public class ProductService : IProductService
         await _productRepository.UpdateAsync(product);
         await _productRepository.SaveChangesAsync();
 
+        _logger.LogInformation(
+            "Product {ProductId} updated successfully.",
+            id);
+
         return MapToResponseDto(product);
     }
 
     // Delete a product.
     public async Task<bool> DeleteAsync(int id)
     {
+        _logger.LogInformation(
+            "Deleting product with ID {ProductId}.",
+            id);
+
         var product = await _productRepository.GetByIdAsync(id);
 
         if (product == null)
+        {
+            _logger.LogWarning(
+                "Cannot delete product. Product ID {ProductId} was not found.",
+                id);
+
             return false;
+        }
 
         await _productRepository.DeleteAsync(product);
 
-        return await _productRepository.SaveChangesAsync();
+        bool isDeleted =
+            await _productRepository.SaveChangesAsync();
+
+        if (isDeleted)
+        {
+            _logger.LogInformation(
+                "Product {ProductId} deleted successfully.",
+                id);
+        }
+        else
+        {
+            _logger.LogWarning(
+                "Product {ProductId} could not be deleted.",
+                id);
+        }
+
+        return isDeleted;
     }
 
     // Convert Product entity into response DTO.

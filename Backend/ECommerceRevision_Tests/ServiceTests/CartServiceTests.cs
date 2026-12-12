@@ -3,6 +3,7 @@ using ECommerceRevision_API.DTOs.Cart;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace ECommerceRevision_Tests.ServiceTests;
@@ -18,9 +19,11 @@ public class CartServiceTests
         _cartRepositoryMock = new Mock<ICartRepository>();
         _productRepositoryMock = new Mock<IProductRepository>();
 
+        // Provide a null logger for unit testing.
         _cartService = new CartService(
             _cartRepositoryMock.Object,
-            _productRepositoryMock.Object);
+            _productRepositoryMock.Object,
+            NullLogger<CartService>.Instance);
     }
 
     // Test 1: Return empty cart when customer has no cart

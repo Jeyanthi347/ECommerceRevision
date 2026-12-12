@@ -3,7 +3,9 @@ using ECommerceRevision_API.DTOs.Product;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Xunit;
 
 namespace ECommerceRevision_Tests.ServiceTests;
 
@@ -18,7 +20,8 @@ public class ProductServiceTests
         _productRepositoryMock = new Mock<IProductRepository>();
 
         _productService = new ProductService(
-            _productRepositoryMock.Object);
+            _productRepositoryMock.Object,
+            NullLogger<ProductService>.Instance);
     }
 
     // Reusable category test data.

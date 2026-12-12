@@ -4,8 +4,11 @@ using ECommerceRevision_API.DTOs.Order;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Moq;
 
 namespace ECommerceRevision_Tests.ServiceTests;
@@ -19,6 +22,7 @@ public class OrderServiceTests : IDisposable
 
     public OrderServiceTests()
     {
+        // Create a separate in-memory SQLite database for each test.
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
 
@@ -30,29 +34,61 @@ public class OrderServiceTests : IDisposable
 
         _context.Database.EnsureCreated();
 
-        _context.Database.ExecuteSqlRaw("PRAGMA foreign_keys = OFF;");
-
+        // Keep SQLite foreign-key enforcement enabled.
         _orderRepositoryMock = new Mock<IOrderRepository>();
 
+        // Initialize OrderService with its logger dependency.
         _orderService = new OrderService(
             _orderRepositoryMock.Object,
-            _context);
+            _context,
+            NullLogger<OrderService>.Instance);
+    }
+
+    // Seed the required Identity user and category.
+    private async Task SeedUserAndCategoryAsync()
+    {
+        if (!await _context.Users.AnyAsync(x => x.Id == "user-1"))
+        {
+            _context.Users.Add(new User
+            {
+                Id = "user-1",
+                UserName = "testuser",
+                NormalizedUserName = "TESTUSER",
+                Email = "test@example.com",
+                NormalizedEmail = "TEST@EXAMPLE.COM",
+                FullName = "Test User",
+                IsActive = true,
+                SecurityStamp = Guid.NewGuid().ToString()
+            });
+        }
+
+        if (!await _context.Categories.AnyAsync(x => x.CategoryId == 1))
+        {
+            _context.Categories.Add(new Category
+            {
+                CategoryId = 1,
+                CategoryName = "Laptops",
+                Description = "Test category"
+            });
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     // Test 1: Checkout successfully with valid cart items.
     [Fact]
     public async Task CheckoutAsync_ShouldCreateOrder_WhenCartContainsValidItems()
     {
+        await SeedUserAndCategoryAsync();
+
         var product = CreateProduct();
 
-        // Save product and cart item in SQLite.
         await _context.Products.AddAsync(product);
         await _context.SaveChangesAsync();
 
         var cart = CreateCart(product, 2);
-        var cartItem = cart.CartItems.Single();
 
-        await _context.CartItems.AddAsync(cartItem);
+        await _context.Carts.AddAsync(cart);
         await _context.SaveChangesAsync();
 
         _orderRepositoryMock
@@ -84,6 +120,11 @@ public class OrderServiceTests : IDisposable
         Assert.Equal(200m, result.Items[0].SubTotal);
 
         Assert.Equal(8, product.StockQuantity);
+
+        var inventory = await _context.Inventories
+            .SingleAsync(x => x.ProductId == product.ProductId);
+
+        Assert.Equal(8, inventory.AvailableStock);
 
         Assert.Empty(await _context.CartItems.ToListAsync());
 
@@ -238,6 +279,11 @@ public class OrderServiceTests : IDisposable
 
         // Initial stock 5 + ordered quantity 1 = 6.
         Assert.Equal(6, order.OrderItems.First().Product.StockQuantity);
+
+        var inventory = await _context.Inventories
+            .SingleAsync(x => x.ProductId == order.OrderItems.First().ProductId);
+
+        Assert.Equal(6, inventory.AvailableStock);
     }
 
     // Test 9: Reject cancellation of an already cancelled order.
@@ -354,6 +400,7 @@ public class OrderServiceTests : IDisposable
             SKU = "LAP001",
             Price = 100m,
             StockQuantity = stock,
+            CategoryId = 1,
             IsActive = true
         };
     }
@@ -361,22 +408,24 @@ public class OrderServiceTests : IDisposable
     // Helper: Create a cart containing one product.
     private static Cart CreateCart(Product product, int quantity)
     {
-        return new Cart
+        var cart = new Cart
         {
             CartId = 1,
             UserId = "user-1",
-            CartItems = new List<CartItem>
-            {
-                new CartItem
-                {
-                    CartItemId = 1,
-                    CartId = 1,
-                    ProductId = product.ProductId,
-                    Quantity = quantity,
-                    Product = product
-                }
-            }
+            CartItems = new List<CartItem>()
         };
+
+        cart.CartItems.Add(new CartItem
+        {
+            CartItemId = 1,
+            CartId = 1,
+            ProductId = product.ProductId,
+            Quantity = quantity,
+            Product = product,
+            Cart = cart
+        });
+
+        return cart;
     }
 
     // Helper: Create an order for testing.
@@ -420,13 +469,23 @@ public class OrderServiceTests : IDisposable
         string orderStatus,
         string paymentStatus)
     {
+        await SeedUserAndCategoryAsync();
+
         var product = CreateProduct(stock: 5);
+
+        await _context.Products.AddAsync(product);
+        await _context.SaveChangesAsync();
+
         var order = CreateOrder();
 
         order.OrderStatus = orderStatus;
         order.Payment!.PaymentStatus = paymentStatus;
-        order.OrderItems.First().Product = product;
-        order.OrderItems.First().Order = order;
+
+        var orderItem = order.OrderItems.First();
+
+        orderItem.Product = product;
+        orderItem.ProductId = product.ProductId;
+        orderItem.Order = order;
 
         await _context.Orders.AddAsync(order);
         await _context.SaveChangesAsync();

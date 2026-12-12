@@ -10,13 +10,16 @@ public class CartService : ICartService
 {
     private readonly ICartRepository _cartRepository;
     private readonly IProductRepository _productRepository;
+    private readonly ILogger<CartService> _logger;
 
     public CartService(
         ICartRepository cartRepository,
-        IProductRepository productRepository)
+        IProductRepository productRepository,
+        ILogger<CartService> logger)
     {
         _cartRepository = cartRepository;
         _productRepository = productRepository;
+        _logger = logger;
     }
 
     // Get the customer's cart
@@ -26,6 +29,9 @@ public class CartService : ICartService
 
         if (cart == null)
         {
+            _logger.LogDebug(
+                "No cart exists for the requested customer.");
+
             return new CartResponseDto();
         }
 
@@ -37,16 +43,29 @@ public class CartService : ICartService
         string userId,
         AddToCartDto dto)
     {
+        _logger.LogInformation(
+            "Adding product {ProductId} to cart. Quantity: {Quantity}",
+            dto.ProductId,
+            dto.Quantity);
+
         var product = await _productRepository.GetByIdAsync(dto.ProductId);
 
         if (product == null || !product.IsActive)
         {
+            _logger.LogWarning(
+                "Cart addition rejected. Product {ProductId} is missing or inactive.",
+                dto.ProductId);
+
             throw new InvalidOperationException(
                 "Product not found or inactive.");
         }
 
         if (product.StockQuantity < dto.Quantity)
         {
+            _logger.LogWarning(
+                "Cart addition rejected due to insufficient stock. ProductId: {ProductId}",
+                dto.ProductId);
+
             throw new InvalidOperationException(
                 "Insufficient product stock.");
         }
@@ -79,6 +98,10 @@ public class CartService : ICartService
 
             if (updatedQuantity > product.StockQuantity)
             {
+                _logger.LogWarning(
+                    "Cart quantity update rejected because requested quantity exceeds stock. ProductId: {ProductId}",
+                    dto.ProductId);
+
                 throw new InvalidOperationException(
                     "Requested quantity exceeds available stock.");
             }
@@ -104,6 +127,11 @@ public class CartService : ICartService
 
         await _cartRepository.SaveChangesAsync();
 
+        _logger.LogInformation(
+            "Product {ProductId} successfully added to cart. Quantity: {Quantity}",
+            dto.ProductId,
+            dto.Quantity);
+
         return await GetCartAsync(userId);
     }
 
@@ -113,10 +141,18 @@ public class CartService : ICartService
         int productId,
         UpdateCartItemDto dto)
     {
+        _logger.LogInformation(
+            "Updating cart item quantity. ProductId: {ProductId}, Quantity: {Quantity}",
+            productId,
+            dto.Quantity);
+
         var cart = await _cartRepository.GetByUserIdAsync(userId);
 
         if (cart == null)
         {
+            _logger.LogDebug(
+                "Cart item update skipped because the cart does not exist.");
+
             return null;
         }
 
@@ -126,17 +162,29 @@ public class CartService : ICartService
 
         if (cartItem == null)
         {
+            _logger.LogDebug(
+                "Cart item update skipped because product {ProductId} is not in the cart.",
+                productId);
+
             return null;
         }
 
         if (cartItem.Product == null || !cartItem.Product.IsActive)
         {
+            _logger.LogWarning(
+                "Cart item update rejected. Product {ProductId} is missing or inactive.",
+                productId);
+
             throw new InvalidOperationException(
                 "Product not found or inactive.");
         }
 
         if (dto.Quantity > cartItem.Product.StockQuantity)
         {
+            _logger.LogWarning(
+                "Cart item update rejected due to insufficient stock. ProductId: {ProductId}",
+                productId);
+
             throw new InvalidOperationException(
                 "Requested quantity exceeds available stock.");
         }
@@ -148,6 +196,10 @@ public class CartService : ICartService
 
         await _cartRepository.SaveChangesAsync();
 
+        _logger.LogInformation(
+            "Cart item quantity updated successfully. ProductId: {ProductId}",
+            productId);
+
         return await GetCartAsync(userId);
     }
 
@@ -156,10 +208,17 @@ public class CartService : ICartService
         string userId,
         int productId)
     {
+        _logger.LogInformation(
+            "Removing product {ProductId} from cart.",
+            productId);
+
         var cart = await _cartRepository.GetByUserIdAsync(userId);
 
         if (cart == null)
         {
+            _logger.LogDebug(
+                "Cart item removal skipped because the cart does not exist.");
+
             return null;
         }
 
@@ -169,6 +228,10 @@ public class CartService : ICartService
 
         if (cartItem == null)
         {
+            _logger.LogDebug(
+                "Cart item removal skipped because product {ProductId} is not in the cart.",
+                productId);
+
             return null;
         }
 
@@ -177,6 +240,10 @@ public class CartService : ICartService
         cart.UpdatedAt = DateTime.UtcNow;
 
         await _cartRepository.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Product {ProductId} successfully removed from cart.",
+            productId);
 
         return await GetCartAsync(userId);
     }

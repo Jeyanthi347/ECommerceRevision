@@ -1,7 +1,7 @@
-
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -18,7 +18,8 @@ public class InventoryServiceTests
         _inventoryRepositoryMock = new Mock<IInventoryRepository>();
 
         _inventoryService = new InventoryService(
-            _inventoryRepositoryMock.Object);
+            _inventoryRepositoryMock.Object,
+            NullLogger<InventoryService>.Instance);
     }
 
     // Create sample inventory data for testing.

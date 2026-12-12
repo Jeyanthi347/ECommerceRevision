@@ -3,6 +3,7 @@ using System.Text;
 
 using ECommerceRevision_API.Data;
 using ECommerceRevision_API.Helpers;
+using ECommerceRevision_API.Middleware;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories;
 using ECommerceRevision_API.Repositories.Interfaces;
@@ -17,8 +18,13 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load User Secrets.
-builder.Configuration.AddUserSecrets<Program>(optional: true);
+// Load production User Secrets only outside integration testing.
+// Integration tests use their own isolated JWT configuration.
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Configuration.AddUserSecrets<Program>(
+        optional: true);
+}
 
 // Controllers.
 builder.Services.AddControllers();
@@ -35,7 +41,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "ECommerce API for Trendora"
     });
 
-    // JWT Authentication definition.
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -46,7 +51,6 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Enter your JWT token."
     });
 
-    // JWT Security Requirement.
     options.AddSecurityRequirement(document =>
         new OpenApiSecurityRequirement
         {
@@ -58,7 +62,8 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection"));
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection"));
 });
 
 // Identity configuration.
@@ -69,9 +74,22 @@ builder.Services.AddIdentity<User, IdentityRole>()
 // JWT configuration.
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
-var key = Encoding.UTF8.GetBytes(
-    jwtSettings["Key"]!);
+var jwtKey = jwtSettings["Key"]
+    ?? throw new InvalidOperationException(
+        "JWT Key is missing from configuration.");
 
+var jwtIssuer = jwtSettings["Issuer"]
+    ?? throw new InvalidOperationException(
+        "JWT Issuer is missing from configuration.");
+
+var jwtAudience = jwtSettings["Audience"]
+    ?? throw new InvalidOperationException(
+        "JWT Audience is missing from configuration.");
+
+var key = new SymmetricSecurityKey(
+    Encoding.UTF8.GetBytes(jwtKey));
+
+// Authentication.
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme =
@@ -82,19 +100,73 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.TokenValidationParameters = new TokenValidationParameters
+    options.TokenValidationParameters =
+        new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = jwtIssuer,
+            ValidAudience = jwtAudience,
+
+            IssuerSigningKey = key,
+
+            ClockSkew = TimeSpan.Zero
+        };
+
+    // JWT diagnostic events.
+    options.Events = new JwtBearerEvents
     {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
+        OnMessageReceived = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
 
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidAudience = jwtSettings["Audience"],
+            logger.LogInformation(
+                "JWT request received. Authorization header present: {HeaderPresent}",
+                context.Request.Headers.ContainsKey(
+                    "Authorization"));
 
-        IssuerSigningKey = new SymmetricSecurityKey(key),
+            return Task.CompletedTask;
+        },
 
-        ClockSkew = TimeSpan.Zero
+        OnAuthenticationFailed = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            logger.LogError(
+                context.Exception,
+                "JWT authentication failed during token validation.");
+
+            return Task.CompletedTask;
+        },
+
+        OnTokenValidated = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            logger.LogInformation(
+                "JWT token validation succeeded.");
+
+            return Task.CompletedTask;
+        },
+
+        OnChallenge = context =>
+        {
+            var logger = context.HttpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            logger.LogWarning(
+                "JWT challenge triggered. Error: {Error}. Description: {Description}",
+                context.Error,
+                context.ErrorDescription);
+
+            return Task.CompletedTask;
+        }
     };
 });
 
@@ -107,9 +179,8 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AngularApp", policy =>
     {
         policy.WithOrigins(
-            "http://localhost:4200",
-            "https://localhost:4200"
-            )
+                "http://localhost:4200",
+                "https://localhost:4200")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -121,8 +192,6 @@ builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<ICartRepository, CartRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
-
-// Dashboard repository registration.
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 
 // Service registrations.
@@ -132,11 +201,20 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICartService, CartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
-
-// Dashboard service registration.
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 var app = builder.Build();
+
+// Initialize isolated database during integration testing.
+if (app.Environment.IsEnvironment("Testing"))
+{
+    using var scope = app.Services.CreateScope();
+
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    await dbContext.Database.EnsureCreatedAsync();
+}
 
 // Seed roles and admin account.
 await RoleSeeder.SeedRolesAsync(app.Services);
@@ -146,6 +224,8 @@ await AdminSeeder.SeedAdminAsync(
     app.Configuration);
 
 // HTTP request pipeline.
+
+// Swagger - Development only.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -158,14 +238,25 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Global exception handling.
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
+// HTTPS redirection.
 app.UseHttpsRedirection();
 
+// CORS.
 app.UseCors("AngularApp");
 
+// Authentication.
 app.UseAuthentication();
 
+// Authorization.
 app.UseAuthorization();
 
+// Map API controllers.
 app.MapControllers();
 
 app.Run();
+
+// Required for WebApplicationFactory integration tests.
+public partial class Program { }

@@ -18,6 +18,8 @@ public class AuthServiceTests
 {
     private readonly Mock<UserManager<User>> _userManagerMock;
     private readonly Mock<SignInManager<User>> _signInManagerMock;
+    private readonly Mock<ILogger<AuthService>> _loggerMock;
+
     private readonly IConfiguration _configuration;
     private readonly AuthService _authService;
 
@@ -45,9 +47,14 @@ public class AuthServiceTests
             Mock.Of<Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider>(),
             Mock.Of<IUserConfirmation<User>>());
 
+        // Mock the AuthService logger
+        _loggerMock = new Mock<ILogger<AuthService>>();
+
         var settings = new Dictionary<string, string?>
         {
-            ["Jwt:Key"] = "Trendora_Revision_Project_2026_SecureKey_123456789",
+            ["Jwt:Key"] =
+                "Trendora_Revision_Project_2026_SecureKey_123456789",
+
             ["Jwt:Issuer"] = "TrendoraAPI",
             ["Jwt:Audience"] = "TrendoraAngular",
             ["Jwt:ExpiryInMinutes"] = "60"
@@ -57,10 +64,12 @@ public class AuthServiceTests
             .AddInMemoryCollection(settings)
             .Build();
 
+        // Create AuthService with mocked dependencies
         _authService = new AuthService(
             _userManagerMock.Object,
             _signInManagerMock.Object,
-            _configuration);
+            _configuration,
+            _loggerMock.Object);
     }
 
     // Test 1: Successful registration

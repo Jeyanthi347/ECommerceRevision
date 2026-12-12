@@ -3,6 +3,9 @@ using ECommerceRevision_API.DTOs.Category;
 using ECommerceRevision_API.Models;
 using ECommerceRevision_API.Repositories.Interfaces;
 using ECommerceRevision_API.Services;
+
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Moq;
 
 namespace ECommerceRevision_Tests.ServiceTests;
@@ -18,7 +21,8 @@ public class CategoryServiceTests
         _categoryRepositoryMock = new Mock<ICategoryRepository>();
 
         _categoryService = new CategoryService(
-            _categoryRepositoryMock.Object);
+            _categoryRepositoryMock.Object,
+            NullLogger<CategoryService>.Instance);
     }
 
     // TEST 1: Get all categories.
