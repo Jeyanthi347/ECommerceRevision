@@ -125,6 +125,7 @@ describe('CheckoutComponent', () => {
     expect(component.errorMessage).toBe(
       'Unable to load your cart. Please try again.'
     );
+
     expect(component.isLoading).toBe(false);
   });
 
@@ -274,6 +275,105 @@ describe('CheckoutComponent', () => {
     expect(
       component.checkoutForm.controls.state.invalid
     ).toBe(true);
+  });
+
+  // 16. Return zero items when cart is unavailable
+  it('should return zero total items when cart is null', () => {
+    component.cart = null;
+
+    expect(component.totalItems).toBe(0);
+  });
+
+  // 17. Return zero amount when cart is unavailable
+  it('should return zero total amount when cart is null', () => {
+    component.cart = null;
+
+    expect(component.totalAmount).toBe(0);
+  });
+
+  // 18. Prevent duplicate checkout submissions
+  it('should prevent duplicate checkout submissions', () => {
+    fillValidForm();
+
+    component.isSubmitting = true;
+
+    component.checkout();
+
+    expect(
+      mockCheckoutService.createCheckoutRequest
+    ).not.toHaveBeenCalled();
+
+    expect(
+      mockCheckoutService.placeOrder
+    ).not.toHaveBeenCalled();
+  });
+
+  // 19. Handle null cart during checkout
+  it('should display an error when cart is null', () => {
+    component.cart = null;
+
+    fillValidForm();
+    component.checkout();
+
+    expect(component.errorMessage).toBe(
+      'Your cart is empty.'
+    );
+
+    expect(
+      mockCheckoutService.placeOrder
+    ).not.toHaveBeenCalled();
+  });
+
+  // 20. Use fallback message when checkout API has no error message
+  it('should display fallback error when API error message is unavailable', () => {
+    mockCheckoutService.placeOrder.mockReturnValue(
+      throwError(() => ({
+        error: {}
+      }))
+    );
+
+    fillValidForm();
+    component.checkout();
+
+    expect(component.errorMessage).toBe(
+      'Unable to place your order. Please try again.'
+    );
+
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  // 21. Clear previous error when cart loads successfully
+  it('should clear previous error when cart loads successfully', () => {
+    component.errorMessage = 'Previous error';
+
+    mockCartService.getCart.mockReturnValue(of(mockCart));
+
+    component.loadCart();
+
+    expect(component.errorMessage).toBe('');
+    expect(component.cart).toEqual(mockCart);
+    expect(component.isLoading).toBe(false);
+  });
+
+  // 22. Pass correct form values to checkout service
+  it('should pass form values to checkout service', () => {
+    fillValidForm();
+
+    component.checkout();
+
+    expect(
+      mockCheckoutService.createCheckoutRequest
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullName: 'Test Customer',
+        phoneNumber: '9876543210',
+        addressLines: ['12 Main Street'],
+        city: 'Dindigul',
+        state: 'Tamil Nadu',
+        postalCode: '624001',
+        paymentMethod: 'COD'
+      })
+    );
   });
 
 });

@@ -184,7 +184,6 @@ describe('ProductList', () => {
   // 5. Search products by name
   it('should send the search term when searching products', () => {
     component.searchTerm = 'Dell';
-
     component.onSearchChange();
 
     expect(productService.searchProducts).toHaveBeenLastCalledWith(
@@ -198,7 +197,6 @@ describe('ProductList', () => {
   // 6. Search products by SKU
   it('should pass the SKU search term to the product service', () => {
     component.searchTerm = 'MOU001';
-
     component.loadProducts();
 
     expect(productService.searchProducts).toHaveBeenLastCalledWith(
@@ -211,7 +209,6 @@ describe('ProductList', () => {
   // 7. Filter products by category
   it('should pass the selected category to the product service', () => {
     component.selectedCategoryId = 2;
-
     component.onCategoryChange();
 
     expect(productService.searchProducts).toHaveBeenLastCalledWith(
@@ -226,7 +223,6 @@ describe('ProductList', () => {
   it('should pass the minimum and maximum price filters', () => {
     component.minPrice = 500;
     component.maxPrice = 2000;
-
     component.onPriceFilterChange();
 
     expect(productService.searchProducts).toHaveBeenLastCalledWith(
@@ -241,7 +237,6 @@ describe('ProductList', () => {
   it('should pass the selected sorting options', () => {
     component.sortBy = 'price';
     component.sortOrder = 'desc';
-
     component.onSortChange();
 
     expect(productService.searchProducts).toHaveBeenLastCalledWith(
@@ -301,7 +296,6 @@ describe('ProductList', () => {
   // 14. Admin role
   it('should identify an Admin user', () => {
     authService.hasRole.mockReturnValue(true);
-
     expect(component.isAdmin).toBe(true);
   });
 
@@ -310,7 +304,6 @@ describe('ProductList', () => {
     authService.hasRole.mockImplementation(
       (role: string) => role === 'Customer'
     );
-
     expect(component.isCustomer).toBe(true);
   });
 
@@ -329,7 +322,6 @@ describe('ProductList', () => {
   // 17. Prevent Customer from opening Add Product form
   it('should not open the product form for a Customer', () => {
     authService.hasRole.mockReturnValue(false);
-
     component.openProductForm();
 
     expect(component.showProductForm).toBe(false);
@@ -350,7 +342,6 @@ describe('ProductList', () => {
   // 19. Prevent Customer from editing products
   it('should not allow a Customer to edit a product', () => {
     authService.hasRole.mockReturnValue(false);
-
     component.editProduct(mockProducts[0]);
 
     expect(component.showProductForm).toBe(false);
@@ -430,7 +421,6 @@ describe('ProductList', () => {
   // 24. Prevent Customer from deleting products
   it('should not allow a Customer to delete products', () => {
     authService.hasRole.mockReturnValue(false);
-
     component.deleteProduct(mockProducts[0]);
 
     expect(productService.deleteProduct).not.toHaveBeenCalled();
@@ -505,7 +495,6 @@ describe('ProductList', () => {
     );
 
     component.isAddingToCart = true;
-
     component.addToCart(mockProducts[0]);
 
     expect(cartService.addToCart).not.toHaveBeenCalled();
@@ -521,8 +510,6 @@ describe('ProductList', () => {
 
     cartService.addToCart.mockReturnValue(
       new Observable(() => {
-        // Keep the request pending so we can inspect
-        // the component before the success response.
         completeRequest = () => {};
       })
     );
@@ -536,7 +523,6 @@ describe('ProductList', () => {
     expect(component.successMessage).toBe('');
     expect(component.isAddingToCart).toBe(true);
 
-    // End the pending subscription.
     completeRequest?.();
   });
 
@@ -553,6 +539,205 @@ describe('ProductList', () => {
     );
 
     expect(component.isLoading).toBe(false);
+  });
+
+  // 32. Pass undefined for optional filters
+  it('should pass undefined for category and price filters when not selected', () => {
+    component.selectedCategoryId = 0;
+    component.minPrice = null;
+    component.maxPrice = null;
+
+    component.loadProducts();
+
+    expect(productService.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        categoryId: undefined,
+        minPrice: undefined,
+        maxPrice: undefined
+      })
+    );
+  });
+
+  // 33. Update pagination details from API response
+  it('should update pagination details after loading products', () => {
+    productService.searchProducts.mockReturnValue(
+      of({
+        ...mockProductResponse,
+        pageNumber: 2,
+        pageSize: 5,
+        totalRecords: 15,
+        totalPages: 3,
+        hasPreviousPage: true,
+        hasNextPage: true
+      })
+    );
+
+    component.loadProducts();
+
+    expect(component.pageNumber).toBe(2);
+    expect(component.pageSize).toBe(5);
+    expect(component.totalRecords).toBe(15);
+    expect(component.totalPages).toBe(3);
+    expect(component.hasPreviousPage).toBe(true);
+    expect(component.hasNextPage).toBe(true);
+  });
+
+  // 34. Handle category loading error
+  it('should handle category loading failure', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    categoryService.getAllCategories.mockReturnValue(
+      throwError(() => new Error('Category server error'))
+    );
+
+    component.loadCategories();
+
+    expect(component.categories).toEqual(mockCategories);
+    expect(consoleError).toHaveBeenCalled();
+
+    consoleError.mockRestore();
+  });
+
+  // 35. Prevent navigation to page zero
+  it('should not load page zero', () => {
+    const previousCallCount =
+      productService.searchProducts.mock.calls.length;
+
+    component.goToPage(0);
+
+    expect(productService.searchProducts).toHaveBeenCalledTimes(
+      previousCallCount
+    );
+  });
+
+  // 36. Prevent navigation beyond the last page
+  it('should not load a page beyond the total pages', () => {
+    component.totalPages = 3;
+
+    const previousCallCount =
+      productService.searchProducts.mock.calls.length;
+
+    component.goToPage(4);
+
+    expect(productService.searchProducts).toHaveBeenCalledTimes(
+      previousCallCount
+    );
+  });
+
+  // 37. Reset page number when page size changes
+  it('should reset to the first page when page size changes', () => {
+    component.pageNumber = 3;
+    component.pageSize = 20;
+
+    component.onPageSizeChange();
+
+    expect(component.pageNumber).toBe(1);
+
+    expect(productService.searchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        pageNumber: 1,
+        pageSize: 20
+      })
+    );
+  });
+
+  // 38. Return zero active products when no products are active
+  it('should return zero when there are no active products', () => {
+    component.products = [
+      { ...mockProducts[0], isActive: false },
+      { ...mockProducts[1], isActive: false }
+    ];
+
+    expect(component.getActiveProductCount()).toBe(0);
+  });
+
+  // 39. Return zero out-of-stock products
+  it('should return zero when all products have stock', () => {
+    component.products = [
+      { ...mockProducts[0], stockQuantity: 5 },
+      { ...mockProducts[1], stockQuantity: 10 }
+    ];
+
+    expect(component.getOutOfStockCount()).toBe(0);
+  });
+
+  // 40. Prevent deletion when confirmation is cancelled
+  it('should not delete a product when confirmation is cancelled', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    authService.hasRole.mockImplementation(
+      (role: string) => role === 'Admin'
+    );
+
+    component.deleteProduct(mockProducts[0]);
+
+    expect(productService.deleteProduct).not.toHaveBeenCalled();
+  });
+
+  // 41. Display fallback message when deletion error has no message
+  it('should display a fallback error when product deletion fails without an API message', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    authService.hasRole.mockImplementation(
+      (role: string) => role === 'Admin'
+    );
+
+    productService.deleteProduct.mockReturnValue(
+      throwError(() => ({ error: {} }))
+    );
+
+    component.deleteProduct(mockProducts[0]);
+
+    expect(component.errorMessage).toBe(
+      'Unable to delete product. Please try again.'
+    );
+
+    consoleError.mockRestore();
+  });
+
+  // 42. Display fallback message when adding to cart fails
+  it('should display a fallback error when cart API error has no message', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    authService.hasRole.mockImplementation(
+      (role: string) => role === 'Customer'
+    );
+
+    cartService.addToCart.mockReturnValue(
+      throwError(() => ({ error: {} }))
+    );
+
+    component.addToCart(mockProducts[0]);
+
+    expect(component.errorMessage).toBe(
+      'Unable to add this product to your cart. Please try again.'
+    );
+
+    expect(component.isAddingToCart).toBe(false);
+
+    consoleError.mockRestore();
+  });
+
+  // 43. Clear previous error when loading products
+  it('should clear the previous error before loading products', () => {
+    component.errorMessage = 'Previous loading error';
+
+    component.loadProducts();
+
+    expect(component.errorMessage).toBe('');
+    expect(component.products).toEqual(mockProducts);
+    expect(component.isLoading).toBe(false);
+  });
+
+  // 44. Do not add products when user has no Customer role
+  it('should not add a product when the user has no Customer role', () => {
+    authService.hasRole.mockReturnValue(false);
+
+    component.addToCart(mockProducts[0]);
+
+    expect(cartService.addToCart).not.toHaveBeenCalled();
   });
 
 });

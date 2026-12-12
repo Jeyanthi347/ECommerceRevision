@@ -302,4 +302,183 @@ describe('ProductForm', () => {
     expect(cancelledSpy).toHaveBeenCalled();
   });
 
+  // Test 16: Product name maximum length
+  it('should reject product names longer than 150 characters', () => {
+    component.productName.setValue('A'.repeat(151));
+
+    expect(component.productName.hasError('maxlength')).toBe(true);
+  });
+
+  // Test 17: Description maximum length
+  it('should reject descriptions longer than 1000 characters', () => {
+    component.description.setValue('A'.repeat(1001));
+
+    expect(component.description.hasError('maxlength')).toBe(true);
+  });
+
+  // Test 18: SKU maximum length
+  it('should reject SKUs longer than 50 characters', () => {
+    component.sku.setValue('A'.repeat(51));
+
+    expect(component.sku.hasError('maxlength')).toBe(true);
+  });
+
+  // Test 19: Reject negative price
+  it('should reject a negative product price', () => {
+    component.price.setValue(-10);
+
+    expect(component.price.hasError('min')).toBe(true);
+  });
+
+  // Test 20: Allow zero stock
+  it('should allow zero stock quantity', () => {
+    component.stockQuantity.setValue(0);
+
+    expect(component.stockQuantity.valid).toBe(true);
+  });
+
+  // Test 21: Populate form when editing a product
+  it('should populate the form with existing product details', () => {
+    component.product = mockProduct;
+
+    component.ngOnInit();
+
+    expect(component.productForm.getRawValue()).toEqual({
+      productName: 'Dell Laptop',
+      description: 'Business laptop',
+      sku: 'LAP001',
+      price: 55000,
+      stockQuantity: 15,
+      categoryId: 1,
+      isActive: true
+    });
+  });
+
+  // Test 22: Handle null description while editing
+  it('should use an empty description when the existing product description is null', () => {
+    component.product = {
+      ...mockProduct,
+      description: null
+    };
+
+    component.ngOnInit();
+
+    expect(component.description.value).toBe('');
+  });
+
+  // Test 23: Convert blank description to null
+  it('should send null when creating a product with an empty description', () => {
+    productService.createProduct.mockReturnValue(of(mockProduct));
+
+    component.productForm.setValue({
+      productName: 'Books',
+      description: '   ',
+      sku: 'BOOK001',
+      price: 500,
+      stockQuantity: 10,
+      categoryId: 1,
+      isActive: true
+    });
+
+    component.onSubmit();
+
+    expect(productService.createProduct).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: null
+      })
+    );
+  });
+
+  // Test 24: Handle category loading error
+  it('should display an error when categories cannot be loaded', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    categoryService.getAllCategories.mockReturnValue(
+      throwError(() => new Error('Category server error'))
+    );
+
+    component.loadCategories();
+
+    expect(component.errorMessage).toBe(
+      'Unable to load categories.'
+    );
+
+    expect(component.isLoadingCategories).toBe(false);
+    expect(consoleError).toHaveBeenCalled();
+
+    consoleError.mockRestore();
+  });
+
+  // Test 25: Finish category loading after successful response
+  it('should finish category loading after categories are received', () => {
+    component.isLoadingCategories = true;
+
+    component.loadCategories();
+
+    expect(component.categories).toEqual(mockCategories);
+    expect(component.isLoadingCategories).toBe(false);
+  });
+
+  // Test 26: Handle duplicate SKU while updating
+  it('should display duplicate SKU error when updating a product', () => {
+    component.product = mockProduct;
+
+    productService.updateProduct.mockReturnValue(
+      throwError(() => ({ status: 409 }))
+    );
+
+    component.productForm.setValue({
+      productName: 'Dell Laptop',
+      description: 'Business laptop',
+      sku: 'LAP001',
+      price: 55000,
+      stockQuantity: 15,
+      categoryId: 1,
+      isActive: true
+    });
+
+    component.onSubmit();
+
+    expect(productService.updateProduct).toHaveBeenCalled();
+    expect(component.errorMessage).toBe(
+      'A product with this SKU already exists.'
+    );
+    expect(component.isSubmitting).toBe(false);
+  });
+
+  // Test 27: Display API-provided error message
+  it('should display the API error message when saving fails', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    productService.createProduct.mockReturnValue(
+      throwError(() => ({
+        status: 500,
+        error: {
+          message: 'Category does not exist.'
+        }
+      }))
+    );
+
+    component.productForm.setValue({
+      productName: 'Books',
+      description: '',
+      sku: 'BOOK001',
+      price: 500,
+      stockQuantity: 10,
+      categoryId: 1,
+      isActive: true
+    });
+
+    component.onSubmit();
+
+    expect(component.errorMessage).toBe(
+      'Category does not exist.'
+    );
+
+    expect(component.isSubmitting).toBe(false);
+
+    consoleError.mockRestore();
+  });
+
 });
+
