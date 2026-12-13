@@ -194,7 +194,27 @@ public class AuthIntegrationTests
             response.StatusCode);
     }
 
-    // Test 7: Accessing current user with valid JWT returns Ok.
+    // Test 7: Accessing current user with an invalid JWT returns Unauthorized.
+    [Fact]
+    public async Task GetCurrentUser_WithInvalidToken_ReturnsUnauthorized()
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            "/api/auth/me");
+
+        request.Headers.Authorization =
+            new AuthenticationHeaderValue(
+                "Bearer",
+                "this-is-not-a-valid-jwt");
+
+        var response = await _client.SendAsync(request);
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            response.StatusCode);
+    }
+
+    // Test 8: Accessing current user with valid JWT returns Ok.
     [Fact]
     public async Task GetCurrentUser_WithValidToken_ReturnsOk()
     {
